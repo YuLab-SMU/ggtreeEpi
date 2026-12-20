@@ -31,6 +31,15 @@ snp_clusters <- function(x, threshold = 5, method = "complete",
     if (anyNA(x)) {
         stop("`x` contains missing distances", call. = FALSE)
     }
+    if (any(x < 0)) {
+        stop("`x` contains negative distances", call. = FALSE)
+    }
+    if (!isTRUE(all.equal(x, t(x), check.attributes = FALSE))) {
+        stop("`x` should be symmetric", call. = FALSE)
+    }
+    if (any(diag(x) != 0)) {
+        stop("`x` should have a zero diagonal", call. = FALSE)
+    }
     labels <- rownames(x)
     if (is.null(labels)) {
         labels <- as.character(seq_len(nrow(x)))

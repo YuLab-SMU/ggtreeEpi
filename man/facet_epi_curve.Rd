@@ -15,12 +15,13 @@ facet_epi_curve(
 \arguments{
 \item{data}{a data frame with a time column and a case count column.}
 
-\item{mapping}{ggplot2 aesthetic mapping. It must define \code{x} and \code{y}.
-When \code{NULL}, columns named \code{time} and \code{cases} are used. Map \code{fill} to
+\item{mapping}{ggplot2 aesthetic mapping. It must define \code{x}; \code{y} may be
+omitted to count cases. When \code{NULL}, columns named \code{time} and \code{cases}
+are used if present, otherwise \code{x} alone is required. Map \code{fill} to
 group the bars (e.g. case status).}
 
-\item{binwidth}{bin width, as in \code{\link[=facet_clade_freq]{facet_clade_freq()}}. Used to set the
-default bar width.}
+\item{binwidth}{bin width used to count rows when \code{y} is not mapped, as in
+\code{\link[=facet_clade_freq]{facet_clade_freq()}}. Also used to set the default bar width.}
 
 \item{panel}{panel label.}
 

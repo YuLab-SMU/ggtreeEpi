@@ -1,4 +1,10 @@
-# ggtreeEpi 0.0.1.012
+# ggtreeEpi 0.0.1.013
+
++ `facet_epi_curve()` now counts line-list rows per time bin when `y` is not mapped, so a case-level table (one row per case) can be used directly (2026-12-20, Sun)
++ `facet_coverage()` rejects negative case counts and `snp_clusters()` rejects asymmetric or non-zero-diagonal distance matrices and negative distances, instead of returning silently wrong results (2026-12-20, Sun)
++ `transmission_tree()` gives a clear error for a single case instead of returning a tree without tips (2026-12-20, Sun)
++ the vignette now covers all exported layers and the README lists the migration chord/flow map, importation and cluster functions (2026-12-20, Sun)
++ internal style: `tails()` renamed to `.tails()`, and an unused duplicate helper was removed (2026-12-20, Sun)
 
 + `geom_migration_chord()` now allocates arc segments by total in+out flow, places ribbon endpoints on the inner arc radius, and uses non-crossing cubic Bezier boundaries so ribbon edges align with the arc bands (2026-12-20, Sun)
 + `geom_migration_chord()` and `geom_migration_flowmap()` draw chord diagrams and flow maps from transition summaries; `facet_importation()` counts state transitions into a region per time bin (2026-12-20, Sun)

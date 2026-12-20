@@ -94,11 +94,12 @@ ggplot_add.importation_layer <- function(object, plot, object_name, ...) {
 #' probable cases).
 #'
 #' @param data a data frame with a time column and a case count column.
-#' @param mapping ggplot2 aesthetic mapping. It must define `x` and `y`.
-#'   When `NULL`, columns named `time` and `cases` are used. Map `fill` to
+#' @param mapping ggplot2 aesthetic mapping. It must define `x`; `y` may be
+#'   omitted to count cases. When `NULL`, columns named `time` and `cases`
+#'   are used if present, otherwise `x` alone is required. Map `fill` to
 #'   group the bars (e.g. case status).
-#' @param binwidth bin width, as in [facet_clade_freq()]. Used to set the
-#'   default bar width.
+#' @param binwidth bin width used to count rows when `y` is not mapped, as in
+#'   [facet_clade_freq()]. Also used to set the default bar width.
 #' @param panel panel label.
 #' @param ... additional arguments passed to [ggtree::facet_plot()], for
 #'   example graphical parameters for the bar layer.
@@ -136,8 +137,8 @@ ggplot_add.epi_curve_layer <- function(object, plot, object_name, ...) {
         }
         mapping <- ggplot2::aes(x = .data$time, y = .data$cases)
     }
-    if (is.null(mapping$x) || is.null(mapping$y)) {
-        stop("`mapping` must define `x` and `y`", call. = FALSE)
+    if (is.null(mapping$x)) {
+        stop("`mapping` must define `x`", call. = FALSE)
     }
     ## make the time column compatible with the tree x axis
     tree_time <- p$data$x[p$data$isTip]
@@ -150,6 +151,54 @@ ggplot_add.epi_curve_layer <- function(object, plot, object_name, ...) {
         stop("column `", x_col, "` was not found in `data`", call. = FALSE)
     }
     data[[x_col]] <- .as_time_like(data[[x_col]], tree_time)
+
+    if (is.null(mapping$y)) {
+        ## line-list input: one row per case, count rows per time bin
+        xv <- data[[x_col]]
+        ok <- !is.na(xv)
+        if (!any(ok)) {
+            stop("no non-missing time values in `data`", call. = FALSE)
+        }
+        b <- .bin_time(xv[ok], object$binwidth)
+        bin_col <- if (inherits(b$mid, "Date")) {
+            as.Date(rep(NA_real_, nrow(data)))
+        } else {
+            rep(NA_real_, nrow(data))
+        }
+        bin_col[ok] <- b$mid
+        data$.bin <- bin_col
+        fill_col <- NULL
+        if (!is.null(mapping$fill)) {
+            fill_col <- .aesthetic_name(mapping$fill)
+            if (!fill_col %in% colnames(data)) {
+                stop("column `", fill_col, "` was not found in `data`",
+                     call. = FALSE)
+            }
+        }
+        by <- if (is.null(fill_col)) {
+            data[".bin"]
+        } else {
+            data[c(".bin", fill_col)]
+        }
+        counts <- stats::aggregate(list(.count = rep(1L, nrow(data))),
+                                   by = by, FUN = sum)
+        counts <- counts[!is.na(counts$.bin), , drop = FALSE]
+        new_mapping <- if (is.null(fill_col)) {
+            ggplot2::aes(x = .data$.bin, y = .data$.count)
+        } else {
+            ggplot2::aes(x = .data$.bin, y = .data$.count,
+                         fill = .data[[fill_col]])
+        }
+        args <- object$params
+        if (is.null(args$width)) {
+            args$width <- 0.8 * b$width
+        }
+        return(do.call(ggtree::facet_plot,
+                       c(list(p = p, panel = object$panel, data = counts,
+                              geom = ggplot2::geom_col, mapping = new_mapping,
+                              align = "x"), args)))
+    }
+
     args <- object$params
     if (is.null(args$width) && !is.null(object$binwidth)) {
         bw <- object$binwidth

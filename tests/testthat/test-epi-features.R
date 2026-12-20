@@ -83,3 +83,49 @@ test_that("snp_clusters and geom_cluster highlight clusters", {
     expect_length(b$layout$panel_params, 1)
     expect_equal(nrow(q$layers[[length(q$layers)]]$data), 2)
 })
+
+test_that("facet_epi_curve counts line-list cases without y", {
+    tr <- ape::read.tree(text = "((A:1,B:1):1,(C:1,D:1):1);")
+    p <- ggtree::ggtree(tr)
+    ll <- data.frame(onset = c(1, 1, 1, 2, 2))
+    q <- p + facet_epi_curve(ll, mapping = ggplot2::aes(x = onset),
+                             binwidth = 0.5)
+    b <- ggplot2::ggplot_build(q)
+    expect_length(b$layout$panel_params, 2)
+    ld <- q$layers[[length(q$layers)]]$data
+    expect_equal(sum(ld$.count), 5L)
+    expect_true(all(c(".bin", ".count") %in% colnames(ld)))
+
+    ## stacked by status
+    ll2 <- data.frame(onset = c(1, 1, 2, 2),
+                      status = c("confirmed", "probable", "confirmed", "confirmed"))
+    q2 <- p + facet_epi_curve(ll2,
+        mapping = ggplot2::aes(x = onset, fill = status), binwidth = 0.5)
+    ld2 <- q2$layers[[length(q2$layers)]]$data
+    expect_equal(sum(ld2$.count), 4L)
+    expect_true("status" %in% colnames(ld2))
+})
+
+test_that("facet_coverage rejects negative case counts", {
+    tr <- ape::read.tree(text = "((A:1,B:1):1,(C:1,D:1):1);")
+    p <- ggtree::ggtree(tr)
+    expect_error(
+        p + facet_coverage(data.frame(time = c(1, 2), cases = c(-1, 5)),
+                           binwidth = 0.5),
+        "negative")
+})
+
+test_that("snp_clusters validates the distance matrix", {
+    bad <- matrix(c(0, 1, 9, 0), 2, dimnames = list(c("a", "b"), c("a", "b")))
+    expect_error(snp_clusters(bad, 5), "symmetric")
+    neg <- matrix(c(0, -1, -1, 0), 2, dimnames = list(c("a", "b"), c("a", "b")))
+    expect_error(snp_clusters(neg, 5), "negative")
+    nz <- matrix(c(1, 1, 1, 1), 2, dimnames = list(c("a", "b"), c("a", "b")))
+    expect_error(snp_clusters(nz, 5), "zero diagonal")
+})
+
+test_that("transmission_tree rejects a single case", {
+    expect_error(
+        transmission_tree(data.frame(case = "A", infector = NA, time = 0)),
+        "at least two cases")
+})

@@ -38,11 +38,15 @@ transmission_tree <- function(x, case = "case", infector = "infector",
     }
     ids <- as.character(x[[case]])
     src <- as.character(x[[infector]])
+    if (length(ids) == 0) {
+        stop("`x` contains no cases", call. = FALSE)
+    }
     if (length(ids) != length(unique(ids))) {
         stop("case IDs should be unique", call. = FALSE)
     }
-    if (length(ids) == 0) {
-        stop("`x` contains no cases", call. = FALSE)
+    if (length(ids) < 2) {
+        stop("at least two cases are needed for a transmission tree",
+             call. = FALSE)
     }
     known <- ids
     src[!nzchar(src)] <- NA_character_

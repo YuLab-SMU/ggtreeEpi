@@ -87,7 +87,7 @@
                           quarter = 92, year = 366)
             breaks <- seq(start, rng[2] + pad, by = by)
         }
-        if (tails(breaks) <= rng[2]) {
+        if (.tails(breaks) <= rng[2]) {
             stop("internal error: time breaks do not cover the data", call. = FALSE)
         }
         bins <- cut(x, breaks = breaks, right = FALSE, include.lowest = TRUE)
@@ -121,7 +121,7 @@
     stop("time should be a Date or numeric vector", call. = FALSE)
 }
 
-tails <- function(x) x[length(x)]
+.tails <- function(x) x[length(x)]
 
 .tree_layout <- function(plot) {
     layout <- tryCatch(get("layout", envir = plot$plot_env),

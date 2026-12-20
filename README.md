@@ -69,8 +69,15 @@ mug <- read.treetime.mugration(dir)
   case counts over time; `facet_timeseries()` accepts case counts, Rt, growth
   rate and skyline/effective population size data provided as data frames.
 - `migration_summary()` counts directed transitions between states and
-  `geom_migration_matrix()` plots the result as a tile layer; `geom_migration()`
-  and `geom_mutation()` also support circular, fan and inward circular layouts.
+  `geom_migration_matrix()` plots the result as a tile layer;
+  `geom_migration_chord()` and `geom_migration_flowmap()` draw chord diagrams
+  and weighted flow maps; `geom_migration()` and `geom_mutation()` also
+  support circular, fan and inward circular layouts.
+- `facet_epi_curve()` aligns a case-count epidemic curve with the tree and
+  counts line-list rows when `y` is not mapped; `facet_importation()` counts
+  state transitions into a region per time bin.
+- `snp_clusters()` assigns SNP-distance clusters and `geom_cluster()`
+  highlights their MRCA clades.
 - `geom_hpd()` adds `sf` HPD polygons from continuous phylogeography to a map,
   and `transmission_tree()` turns case/infector/time data into a transmission
   tree that can be plotted with `ggtree`.

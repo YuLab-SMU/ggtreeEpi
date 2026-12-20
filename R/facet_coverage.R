@@ -104,6 +104,9 @@ ggplot_add.coverage_layer <- function(object, plot, object_name, ...) {
     if (anyNA(case_counts)) {
         stop("case counts should be numeric", call. = FALSE)
     }
+    if (any(case_counts < 0)) {
+        stop("case counts should not be negative", call. = FALSE)
+    }
 
     b <- .bin_time(c(tip_times, case_times), object$binwidth)
     tip_bin <- .bin_using_breaks(tip_times, b$breaks)

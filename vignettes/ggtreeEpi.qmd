@@ -34,16 +34,47 @@ graphics. The package follows the same division of labour as the rest of the
 provides the generic layers (`facet_plot(align = "x")` and `ggpp`-based
 insets), and `ggtreeEpi` adds the domain-oriented layers.
 
-The package provides:
+The layers fall into four groups.
 
-* `facet_clade_freq()` to plot clade proportions over time in a panel sharing
-  the x axis with a time-scaled tree;
-* `facet_sampling()` to plot sampled tips per time bin;
-* `facet_timeseries()` to align any time series (e.g. Rt or growth rate) with
-  the tree, with an optional ribbon for uncertainty;
-* `geom_migration()` to draw discrete state transitions along branches;
-* `inset_map()` and `geom_tip_link()` to place a map at a node and connect
-  tips to their geographic locations.
+**Time series panels**, all sharing the tree x axis through
+`ggtree::facet_plot(align = "x")`:
+
+* `facet_clade_freq()` plots clade proportions per time bin, optionally as
+  smoothed logistic trajectories with a confidence ribbon;
+* `facet_sampling()` plots sampled tips per time bin;
+* `facet_epi_curve()` plots a case-count epidemic curve, counting line-list
+  rows when `y` is not mapped;
+* `facet_coverage()` plots sampled tips divided by external case counts;
+* `facet_importation()` counts discrete state transitions into a region per
+  time bin;
+* `facet_timeseries()` aligns any other time series (Rt, growth rate,
+  effective population size) with the tree, with an optional ribbon;
+* `facet_mutation_freq()` and `facet_entropy()` plot allele frequencies and
+  per-site Shannon entropy over time.
+
+**Transitions and migration:**
+
+* `geom_migration()` draws discrete state transitions along branches
+  (rectangular, circular, fan and inward circular layouts);
+* `migration_summary()` counts directed transitions and
+  `geom_migration_matrix()` draws them as a tile matrix;
+* `geom_migration_chord()` and `geom_migration_flowmap()` draw chord diagrams
+  and weighted flow maps from a transition summary;
+* `geom_mutation()` labels branch mutations from a Nextstrain JSON tree.
+
+**Geography:**
+
+* `inset_map()` places a map in the panel or at a node, and
+  `geom_tip_link()` connects tips to their locations;
+* `geom_hpd()` adds `sf` highest posterior density polygons from continuous
+  phylogeography.
+
+**Surveillance utilities:**
+
+* `snp_clusters()` assigns SNP-distance clusters and `geom_cluster()`
+  highlights their MRCA clades;
+* `transmission_tree()` converts case/infector/time data into a transmission
+  tree that can be plotted with `ggtree()`.
 
 # Quick start
 
@@ -87,6 +118,61 @@ p + facet_clade_freq(clade = "region", binwidth = "year") +
         panel = "Rt")
 ```
 
+A case-count epidemic curve can be built from a line list by mapping only the
+time variable; rows are counted per bin. This is the classic epidemic curve
+placed next to the tree.
+
+```{r}
+#| label: quick-start-epi-curve
+#| fig-width: 6
+#| fig-height: 8
+set.seed(9)
+n <- 400
+onset <- as.Date("2012-01-01") + sample(0:1750, n, replace = TRUE)
+line_list <- data.frame(
+    onset = onset,
+    status = sample(c("confirmed", "probable"), n, TRUE, prob = c(.75, .25))
+)
+
+p + facet_sampling(binwidth = "year") +
+    facet_epi_curve(line_list, mapping = aes(x = onset, fill = status),
+                    binwidth = "month")
+```
+
+Transitions between discrete states can be summarised and drawn as a matrix,
+a chord diagram or a flow map.
+
+```{r}
+#| label: quick-start-migration
+#| fig-width: 5
+#| fig-height: 5
+ms <- migration_summary(tr, "region")
+ggplot() + geom_migration_chord(ms) + coord_equal() + theme_void()
+```
+
+SNP-defined clusters can be highlighted on a tree, and a transmission tree can
+be built from case/infector data.
+
+```{r}
+#| label: quick-start-clusters
+#| fig-width: 6
+#| fig-height: 4
+d <- matrix(c(0, 1, 6, 7,
+              1, 0, 6, 7,
+              6, 6, 0, 1,
+              7, 7, 1, 0), nrow = 4,
+            dimnames = list(c("a", "b", "c", "d"), c("a", "b", "c", "d")))
+clusters <- snp_clusters(d, threshold = 2)
+tr_cl <- ape::read.tree(text = "((a:1,b:1):1,(c:1,d:1):1);")
+ggtree(tr_cl) %<+% clusters + geom_cluster(alpha = 0.3)
+
+cases <- data.frame(case = c("A", "B", "C", "D"),
+                    infector = c(NA, "A", "B", "B"),
+                    time = c(0, 1, 2, 3))
+ggtree(transmission_tree(cases)) +
+    geom_tippoint() + geom_nodelab(size = 3) + geom_tiplab(size = 3)
+```
+
 # Full documentation
 
 Please go to <https://yulab-smu.top/treedata-book-2ed/> for the full
@@ -95,8 +181,10 @@ documentation. The relevant section of the book is:
 - [Visualizing Temporal, Geographic and Epidemiological Data with ggtreeEpi](https://yulab-smu.top/treedata-book-2ed/14c_ggtreeEpi.html#sec-ggtreeEpi)
 
 It covers Nextstrain JSON input, TreeTime mugration output, clade frequency
-and sampling panels, general time-series panels, migration arrows, map insets
-and tip-to-map links.
+and sampling panels, epidemic curves, coverage and importation panels,
+mutation frequency and entropy tracks, migration summaries (matrix, chord and
+flow maps), map insets with tip-to-map links, HPD polygons, SNP clusters and
+transmission trees.
 
 # Citation
 
