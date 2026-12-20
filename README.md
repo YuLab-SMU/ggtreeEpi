@@ -62,6 +62,9 @@ mug <- read.treetime.mugration(dir)
   or a Nextstrain JSON tree). It supports the rectangular layout.
 - `geom_mutation()` draws mutation labels at branch midpoints from the
   `branch_attrs` column produced by `read.nextstrain.json()`.
+- `facet_mutation_freq()` and `facet_entropy()` plot allele frequencies and
+  site entropy over time in panels sharing the tree x axis; they use
+  `treeio::mutation_states()` to reconstruct tip alleles from `branch_attrs`.
 - `inset_map()` places a geographic map (`sf`, a coordinate data frame or a
   ggplot) at a tree node, at a panel position, or beside the tree using
   `reserve = "left"/"right"`. It records the inset geometry on the plot, so

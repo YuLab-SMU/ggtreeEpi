@@ -1,6 +1,6 @@
 Package: ggtreeEpi
 Title: Visualize Temporal, Geographic and Epidemiological Data on Phylogenies
-Version: 0.0.1.004
+Version: 0.0.1.005
 Authors@R: c(
     person(given = "Guangchuang", family = "Yu",
            email = "guangchuangyu@gmail.com",
@@ -15,12 +15,14 @@ Depends:
     R (>= 4.2.0)
 Imports:
     ggtree,
+    ggnewscale,
     ggplot2,
     ggpp,
     grid,
     rlang,
     splines,
     stats,
+    treeio,
     utils
 Suggests:
     knitr,
@@ -28,7 +30,6 @@ Suggests:
     rmarkdown,
     sf,
     testthat (>= 3.0.0),
-    treeio,
     treelayout
 VignetteBuilder: quarto
 License: Artistic-2.0

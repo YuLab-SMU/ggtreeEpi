@@ -347,3 +347,49 @@ test_that("facet_clade_freq smooths trajectories with confidence ribbons", {
     rib <- b$data[[rib_i]]
     expect_true(all(rib$ymin >= 0 & rib$ymax <= 1))
 })
+
+test_that("facet_mutation_freq plots allele frequencies over time", {
+    file <- system.file("extdata", "nextstrain.json", "mutations_v2.json",
+                        package = "treeio")
+    tr <- treeio::read.nextstrain.json(file)
+    p <- ggtree(tr)
+    q <- p + facet_mutation_freq(binwidth = 0.5)
+    b <- ggplot_build(q)
+    expect_length(b$layout$panel_params, 2)
+    expect_equal(levels(q$data$.panel),
+                 c("Tree", "Mutation frequency"))
+    layer <- b$data[[length(b$data)]]
+    expect_true(all(layer$y >= 0 & layer$y <= 1))
+    ld <- q$layers[[length(q$layers)]]$data
+    expect_true(any(grepl("^HA:", ld$mutation)))
+    expect_true(any(grepl("^MP:", ld$mutation)))
+
+    q_mp <- p + facet_mutation_freq(genes = "MP", binwidth = 0.5)
+    ld_mp <- q_mp$layers[[length(q_mp$layers)]]$data
+    expect_true(all(grepl("^MP:", ld_mp$mutation)))
+})
+
+test_that("facet_entropy computes Shannon entropy over time", {
+    file <- system.file("extdata", "nextstrain.json", "mutations_v2.json",
+                        package = "treeio")
+    tr <- treeio::read.nextstrain.json(file)
+    p <- ggtree(tr)
+    q <- p + facet_entropy(binwidth = 0.5)
+    b <- ggplot_build(q)
+    expect_length(b$layout$panel_params, 2)
+    layer <- b$data[[length(b$data)]]
+    expect_true(all(layer$y >= 0))
+    expect_true(max(layer$y) > 0)
+    expect_error(p + facet_entropy(binwidth = 0.5, base = 1), "base")
+})
+
+test_that("mutation layers can share a base plot without scale conflicts", {
+    file <- system.file("extdata", "nextstrain.json", "mutations_v2.json",
+                        package = "treeio")
+    tr <- treeio::read.nextstrain.json(file)
+    p <- ggtree(tr) + geom_tippoint(aes(colour = country))
+    q1 <- p + facet_mutation_freq(binwidth = 0.5)
+    expect_s3_class(ggplotGrob(q1), "gtable")
+    q2 <- p + facet_entropy(binwidth = 0.5)
+    expect_s3_class(ggplotGrob(q2), "gtable")
+})
