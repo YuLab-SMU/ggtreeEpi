@@ -5,7 +5,6 @@
 \title{Clade frequency over time aligned with the tree}
 \usage{
 facet_clade_freq(
-  p,
   clade,
   time = NULL,
   binwidth = NULL,
@@ -15,9 +14,7 @@ facet_clade_freq(
 )
 }
 \arguments{
-\item{p}{a \code{ggtree} plot object.}
-
-\item{clade}{name of the column in \code{p$data} with the clade assignment.}
+\item{clade}{name of the column in the plot data with the clade assignment.}
 
 \item{time}{name of the column with the time of each tip. If \code{NULL}
 (default) the x coordinate of the tips is used, which is the sampling time
@@ -35,10 +32,10 @@ plot raw counts.}
 \item{panel}{panel label.}
 
 \item{...}{additional arguments passed to \code{\link[ggtree:facet_plot]{ggtree::facet_plot()}}, such as
-\code{width} or ggplot2 layer parameters. \code{width} defaults to the bin width.}
+\code{width} or ggplot2 layer parameters. \code{width} defaults to 0.8 of the bin width.}
 }
 \value{
-the \code{ggtree} plot with an x-aligned clade-frequency panel.
+a layer that can be added to a \code{ggtree} plot with \code{+}.
 }
 \description{
 Computes the proportion of sampled tips belonging to each clade in
@@ -53,9 +50,8 @@ node attributes).
 }
 \examples{
 \dontrun{
-tr <- read.nextstrain.json(file, branch.length = "num_date")
-tr$meta <- NULL
-p <- ggtree(tr, mrsd = max(tr@data$num_date), as.Date = TRUE)
-facet_clade_freq(p, clade = "clade_membership")
+p <- ggtree(tr, mrsd = mrsd, as.Date = TRUE)
+p + facet_clade_freq(clade = "clade_membership")
+p + facet_clade_freq(clade = "clade_membership", binwidth = "year")
 }
 }

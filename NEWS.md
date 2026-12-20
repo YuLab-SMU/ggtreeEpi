@@ -1,5 +1,13 @@
-# ggtreeEpi 0.0.1.002
+# ggtreeEpi 0.0.1.003
 
++ `geom_mutation()` labels branch mutations from the `branch_attrs` column produced by `treeio::read.nextstrain.json()` (2026-12-20, Sun)
++ `geom_migration()` gains `geom = "curve"`, `curvature` and `label` to draw curved transition arrows and state labels (2026-12-20, Sun)
++ `geom_tip_link()` gains `geom = "curve"`, `curvature` and `crs = 4326`; coordinates are transformed to the CRS of an `sf` map before linking (2026-12-20, Sun)
++ `ggpp` is now an `Imports` dependency of ggtreeEpi (while it stays in `Suggests` for ggtree), since the map insets in ggtreeEpi rely on it (2026-12-20, Sun)
++ `facet_clade_freq()`, `facet_sampling()`, `facet_timeseries()` and `inset_map()` are now layer constructors used with `+` (e.g. `p + facet_sampling()`); their plot argument was removed from the signature (2026-12-20, Sun)
++ `inset_map()` can place the map at a panel position (`position = "topright"` etc. or npc coordinates) when `node` is `NULL`, and `reserve = "left"/"right"` expands the x axis to create a side-by-side tree/map layout; `geom_tip_link()` follows node-anchored, panel-positioned and side-by-side insets (2026-12-20, Sun)
++ `facet_timeseries()` plots an arbitrary time series (with an optional `ymin`/`ymax` ribbon) in a panel sharing the tree x axis (2026-12-20, Sun)
++ `facet_clade_freq()` and `facet_sampling()` now use 0.8 of the bin width as the default bar width, leaving a gap between bins (2026-12-20, Sun)
 + `geom_tip_link()` connects tree tips to their locations on a recorded `inset_map()` inset; `inset_map()` now records its geometry on the plot and gains explicit `hjust`, `vjust`, `x`, `reverse_x` and `reverse_y` arguments (2026-12-20, Sun)
 + `inset_map()` adds a geographic map inset (sf, coordinate data frame or ggplot) at a tree node (2026-12-20, Sun)
 + `facet_clade_freq()` plots clade proportions over time in a panel sharing the x axis with a time-scaled tree (2026-12-20, Sun)

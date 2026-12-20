@@ -5,11 +5,12 @@
 \title{Add a geographic map inset to a ggtree plot}
 \usage{
 inset_map(
-  tree_view,
   map,
-  node,
+  node = NULL,
   width = 0.2,
   height = 0.2,
+  position = NULL,
+  reserve = c("none", "left", "right"),
   hjust = 0,
   vjust = 0,
   x = "node",
@@ -20,44 +21,57 @@ inset_map(
 )
 }
 \arguments{
-\item{tree_view}{a \code{ggtree} plot object.}
-
 \item{map}{an \code{sf}/\code{sfc} object, a data frame with coordinate columns, or a
 ggplot2 object.}
 
-\item{node}{node number at which to place the inset.}
+\item{node}{node number at which to place the inset, or \code{NULL} to place the
+inset at a panel position given by \code{position}.}
 
-\item{width, height}{relative size of the inset, as in \code{\link[ggtree:inset]{ggtree::inset()}}.}
+\item{width, height}{relative size of the inset as a fraction of the panel
+width and height.}
+
+\item{position}{panel position used when \code{node = NULL}: one of \code{"topleft"},
+\code{"top"}, \code{"topright"}, \code{"left"}, \code{"center"}, \code{"right"}, \code{"bottomleft"},
+\code{"bottom"}, \code{"bottomright"}, or a numeric vector of length two giving the
+centre in npc coordinates. Defaults to \code{"topright"}.}
+
+\item{reserve}{reserve space for the map on one side of the tree (\code{"right"}
+or \code{"left"}) by expanding the x axis, producing a side-by-side tree/map
+layout. Defaults to \code{"none"} (the map is placed over the plotting panel).
+Cannot be combined with a node-anchored inset.}
 
 \item{hjust, vjust}{offsets of the inset centre from the node, as in
-\code{\link[ggtree:inset]{ggtree::inset()}}.}
+\code{\link[ggtree:inset]{ggtree::inset()}}. Ignored when \code{position} is used.}
 
 \item{x}{one of \code{"node"} (default), \code{"branch"} or \code{"edge"}; where the
-inset is anchored.}
+inset is anchored. Used when \code{node} is not \code{NULL}.}
 
 \item{reverse_x, reverse_y}{logical; reverse the inset coordinates, as in
-\code{\link[ggtree:inset]{ggtree::inset()}}.}
+\code{\link[ggtree:inset]{ggtree::inset()}}. Used when \code{node} is not \code{NULL}.}
 
 \item{lon, lat}{column names with coordinates when \code{map} is a data frame.}
 }
 \value{
-the \code{ggtree} plot with the map inset.
+a layer that can be added to a \code{ggtree} plot with \code{+}.
 }
 \description{
-Places a geographic map at a node of the tree using \code{\link[ggtree:inset]{ggtree::inset()}}.
+Places a geographic map at a node of the tree or at a position in the
+plotting panel using \code{\link[ggtree:inset]{ggtree::inset()}} or \code{\link[ggpp:geom_plot_npc]{ggpp::geom_plot_npc()}}.
 The map can be an \code{sf} object, a data frame of longitudes and latitudes,
 or any ggplot2 object (for example a pre-built map plot).
 }
 \details{
-The inset geometry (map, node, size and offsets) is recorded on the
-returned plot so that \code{\link[=geom_tip_link]{geom_tip_link()}} can connect tips to points inside
-the map without repeating these arguments.
+The inset geometry (map, node or panel position, size and offsets) is
+recorded on the returned plot so that \code{\link[=geom_tip_link]{geom_tip_link()}} can connect tips to
+points inside the map without repeating these arguments.
 }
 \examples{
 \dontrun{
-tr <- read.nextstrain.json(file)
 p <- ggtree(tr)
-p <- inset_map(p, map, node = 1, width = 0.2, height = 0.2)
-p + geom_tip_link()
+p + inset_map(map, node = 1, width = 0.2, height = 0.2) + geom_tip_link()
+
+## place the map beside the tree instead of on a node
+p + inset_map(map, width = 0.3, height = 0.25,
+              position = "right", reserve = "right") + geom_tip_link()
 }
 }

@@ -10,7 +10,10 @@ geom_tip_link(
   inset = NULL,
   data = NULL,
   lon = NULL,
-  lat = NULL
+  lat = NULL,
+  geom = c("segment", "curve"),
+  curvature = 0.2,
+  crs = 4326
 )
 }
 \arguments{
@@ -18,7 +21,8 @@ geom_tip_link(
 \code{xend}, \code{yend}) are always supplied; the tip metadata is also available,
 e.g. \code{aes(color = country)}.}
 
-\item{...}{additional arguments passed to \code{\link[ggplot2:geom_segment]{ggplot2::geom_segment()}}.}
+\item{...}{additional arguments passed to \code{\link[ggplot2:geom_segment]{ggplot2::geom_segment()}} or
+\code{\link[ggplot2:geom_curve]{ggplot2::geom_curve()}}.}
 
 \item{inset}{which recorded inset to use. \code{NULL} (default) uses the most
 recently added inset from \code{\link[=inset_map]{inset_map()}}; otherwise give the node number
@@ -30,6 +34,16 @@ of the inset.}
 
 \item{lon, lat}{names of the coordinate columns; default to the names
 recorded by \code{\link[=inset_map]{inset_map()}}.}
+
+\item{geom}{one of \code{"segment"} (default) or \code{"curve"}.}
+
+\item{curvature}{curvature of the curve when \code{geom = "curve"}.}
+
+\item{crs}{coordinate reference system of the tip longitude/latitude values
+(default EPSG:4326). When \code{record$map} is an \code{sf}/\code{sfc} object with a CRS
+the coordinates are transformed to the map CRS before linking. Use
+\code{NULL} or \code{NA} to skip the transformation when the coordinates are
+already in the map CRS.}
 }
 \value{
 a layer that can be added to a \code{ggtree} plot.
@@ -43,7 +57,7 @@ must be in the same coordinate system as the map.
 \examples{
 \dontrun{
 p <- ggtree(tr, mrsd = mrsd, as.Date = TRUE)
-p <- inset_map(p, map, node = root, width = 0.25, height = 0.25)
-p + geom_tip_link()
+p + inset_map(map, node = root, width = 0.25, height = 0.25) +
+    geom_tip_link()
 }
 }

@@ -9,8 +9,7 @@
 #' membership is annotated on internal nodes as well as tips (e.g. Nextstrain
 #' node attributes).
 #'
-#' @param p a `ggtree` plot object.
-#' @param clade name of the column in `p$data` with the clade assignment.
+#' @param clade name of the column in the plot data with the clade assignment.
 #' @param time name of the column with the time of each tip. If `NULL`
 #'   (default) the x coordinate of the tips is used, which is the sampling time
 #'   for a time-scaled tree produced by `ggtree(..., mrsd = ..., as.Date = TRUE)`
@@ -23,25 +22,34 @@
 #'   plot raw counts.
 #' @param panel panel label.
 #' @param ... additional arguments passed to [ggtree::facet_plot()], such as
-#'   `width` or ggplot2 layer parameters. `width` defaults to the bin width.
-#' @return the `ggtree` plot with an x-aligned clade-frequency panel.
+#'   `width` or ggplot2 layer parameters. `width` defaults to 0.8 of the bin width.
+#' @return a layer that can be added to a `ggtree` plot with `+`.
 #' @export
 #' @examples
 #' \dontrun{
-#' tr <- read.nextstrain.json(file, branch.length = "num_date")
-#' tr$meta <- NULL
-#' p <- ggtree(tr, mrsd = max(tr@data$num_date), as.Date = TRUE)
-#' facet_clade_freq(p, clade = "clade_membership")
+#' p <- ggtree(tr, mrsd = mrsd, as.Date = TRUE)
+#' p + facet_clade_freq(clade = "clade_membership")
+#' p + facet_clade_freq(clade = "clade_membership", binwidth = "year")
 #' }
-facet_clade_freq <- function(p, clade, time = NULL, binwidth = NULL,
+facet_clade_freq <- function(clade, time = NULL, binwidth = NULL,
                              normalize = TRUE, panel = "Clade frequency", ...) {
+    structure(list(clade = clade, time = time, binwidth = binwidth,
+                   normalize = normalize, panel = panel,
+                   params = list(...)), class = "clade_freq_layer")
+}
+
+#' @method ggplot_add clade_freq_layer
+#' @export
+#' @importFrom ggplot2 ggplot_add
+ggplot_add.clade_freq_layer <- function(object, plot, object_name, ...) {
+    p <- plot
     if (is.null(p$data) || !is.data.frame(p$data)) {
-        stop("`p` should be a ggtree plot object", call. = FALSE)
+        stop("facet_clade_freq() can only be added to a ggtree plot", call. = FALSE)
     }
     td <- p$data
     tips <- td[td$isTip, , drop = FALSE]
-    state <- .nearest_tip_state(td, clade)
-    tms <- .tip_time(td, time)
+    state <- .nearest_tip_state(td, object$clade)
+    tms <- .tip_time(td, object$time)
     if (length(tms) != nrow(tips)) {
         stop("the number of time values does not match the tips", call. = FALSE)
     }
@@ -53,23 +61,23 @@ facet_clade_freq <- function(p, clade, time = NULL, binwidth = NULL,
     if (!any(keep)) {
         stop("no tips have both a clade assignment and a time", call. = FALSE)
     }
-    b <- .bin_time(tms[keep], binwidth)
+    b <- .bin_time(tms[keep], object$binwidth)
     df <- data.frame(bin = b$mid, clade = state[keep], stringsAsFactors = FALSE)
     counts <- stats::aggregate(list(count = rep(1L, nrow(df))),
                                by = list(bin = df$bin, clade = df$clade),
                                FUN = length)
     counts$clade <- factor(counts$clade, levels = sort(unique(state[keep])))
     counts <- counts[order(counts$bin, counts$clade), , drop = FALSE]
-    pos <- if (normalize) "fill" else "stack"
-    args <- list(...)
+    pos <- if (object$normalize) "fill" else "stack"
+    args <- object$params
     if (is.null(args$width)) {
-        args$width <- b$width
+        args$width <- 0.8 * b$width
     }
     if (is.null(args$position)) {
         args$position <- pos
     }
     do.call(ggtree::facet_plot,
-            c(list(p = p, panel = panel, data = counts,
+            c(list(p = p, panel = object$panel, data = counts,
                    geom = ggplot2::geom_col,
                    mapping = ggplot2::aes(x = .data$bin, y = .data$count,
                                           fill = .data$clade),

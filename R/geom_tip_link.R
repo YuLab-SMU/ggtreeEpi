@@ -8,7 +8,15 @@
 #' @param mapping optional ggplot2 aesthetic mapping. Coordinates (`x`, `y`,
 #'   `xend`, `yend`) are always supplied; the tip metadata is also available,
 #'   e.g. `aes(color = country)`.
-#' @param ... additional arguments passed to [ggplot2::geom_segment()].
+#' @param ... additional arguments passed to [ggplot2::geom_segment()] or
+#'   [ggplot2::geom_curve()].
+#' @param geom one of `"segment"` (default) or `"curve"`.
+#' @param curvature curvature of the curve when `geom = "curve"`.
+#' @param crs coordinate reference system of the tip longitude/latitude values
+#'   (default EPSG:4326). When `record$map` is an `sf`/`sfc` object with a CRS
+#'   the coordinates are transformed to the map CRS before linking. Use
+#'   `NULL` or `NA` to skip the transformation when the coordinates are
+#'   already in the map CRS.
 #' @param inset which recorded inset to use. `NULL` (default) uses the most
 #'   recently added inset from [inset_map()]; otherwise give the node number
 #'   of the inset.
@@ -22,13 +30,17 @@
 #' @examples
 #' \dontrun{
 #' p <- ggtree(tr, mrsd = mrsd, as.Date = TRUE)
-#' p <- inset_map(p, map, node = root, width = 0.25, height = 0.25)
-#' p + geom_tip_link()
+#' p + inset_map(map, node = root, width = 0.25, height = 0.25) +
+#'     geom_tip_link()
 #' }
 geom_tip_link <- function(mapping = NULL, ..., inset = NULL, data = NULL,
-                          lon = NULL, lat = NULL) {
+                          lon = NULL, lat = NULL,
+                          geom = c("segment", "curve"), curvature = 0.2,
+                          crs = 4326) {
+    geom <- match.arg(geom)
     structure(list(mapping = mapping, params = list(...), inset = inset,
-                   data = data, lon = lon, lat = lat),
+                   data = data, lon = lon, lat = lat,
+                   geom = geom, curvature = curvature, crs = crs),
               class = "tip_link_layer")
 }
 
@@ -91,6 +103,25 @@ ggplot_add.tip_link_layer <- function(object, plot, object_name, ...) {
     if (!any(keep)) {
         stop("no tip has both a longitude and a latitude", call. = FALSE)
     }
+    xvals <- lonv[keep]
+    yvals <- latv[keep]
+    if (!is.null(object$crs) && !is.na(object$crs) &&
+        inherits(record$map, c("sf", "sfc"))) {
+        if (!requireNamespace("sf", quietly = TRUE)) {
+            stop("install the 'sf' package to transform coordinates",
+                 call. = FALSE)
+        }
+        map_crs <- sf::st_crs(record$map)
+        if (!is.na(map_crs)) {
+            pts <- sf::st_as_sf(
+                data.frame(lon = as.numeric(xvals), lat = as.numeric(yvals)),
+                coords = c("lon", "lat"), crs = object$crs)
+            pts <- sf::st_transform(pts, map_crs)
+            xy <- sf::st_coordinates(pts)
+            xvals <- xy[, 1]
+            yvals <- xy[, 2]
+        }
+    }
 
     map_plot <- .as_map_plot(record$map, lon = record$lon, lat = record$lat)
     bmap <- ggplot2::ggplot_build(map_plot)
@@ -100,8 +131,8 @@ ggplot_add.tip_link_layer <- function(object, plot, object_name, ...) {
     if (is.null(xr) || is.null(yr)) {
         stop("the map inset must use continuous coordinates", call. = FALSE)
     }
-    nx <- (lonv[keep] - xr[1]) / (xr[2] - xr[1])
-    ny <- (latv[keep] - yr[1]) / (yr[2] - yr[1])
+    nx <- (xvals - xr[1]) / (xr[2] - xr[1])
+    ny <- (yvals - yr[1]) / (yr[2] - yr[1])
     out <- nx < 0 | nx > 1 | ny < 0 | ny > 1
     if (any(out)) {
         warning(sum(out), " tip coordinate(s) fall outside the map range and were clamped to the map edge",
@@ -109,16 +140,6 @@ ggplot_add.tip_link_layer <- function(object, plot, object_name, ...) {
         nx <- pmin(pmax(nx, 0), 1)
         ny <- pmin(pmax(ny, 0), 1)
     }
-
-    ## mirror the geometry used by ggtree::inset(), which draws the inset
-    ## with ggpp::geom_plot() using width/height as fractions of the panel
-    row <- as.integer(as.character(record$node))
-    xx <- if (record$x == "node") td$x[row] else td$branch[row]
-    yy <- td$y[row]
-    xx <- xx - record$hjust
-    yy <- yy - record$vjust
-    if (isTRUE(record$reverse_x)) xx <- -xx
-    if (isTRUE(record$reverse_y)) yy <- -yy
 
     tree_build <- ggplot2::ggplot_build(plot)
     tree_layout_tbl <- tree_build$layout$layout
@@ -137,10 +158,22 @@ ggplot_add.tip_link_layer <- function(object, plot, object_name, ...) {
     }
     tr_x <- as.numeric(tr_x)
     tr_y <- as.numeric(tr_y)
-    xx_num <- as.numeric(xx)
-    yy_num <- as.numeric(yy)
-    nx_center <- (xx_num - tr_x[1]) / diff(tr_x)
-    ny_center <- (yy_num - tr_y[1]) / diff(tr_y)
+
+    if (identical(record$anchor, "npc")) {
+        nx_center <- record$npcx
+        ny_center <- record$npcy
+    } else {
+        ## node-anchored inset: mirror ggtree::inset()'s geometry
+        row <- as.integer(as.character(record$node))
+        xx <- if (record$x == "node") td$x[row] else td$branch[row]
+        yy <- td$y[row]
+        xx <- xx - record$hjust
+        yy <- yy - record$vjust
+        if (isTRUE(record$reverse_x)) xx <- -xx
+        if (isTRUE(record$reverse_y)) yy <- -yy
+        nx_center <- (as.numeric(xx) - tr_x[1]) / diff(tr_x)
+        ny_center <- (as.numeric(yy) - tr_y[1]) / diff(tr_y)
+    }
     tx_num <- tr_x[1] +
         (nx_center - record$width / 2 + nx * record$width) * diff(tr_x)
     ty <- tr_y[1] +
@@ -163,6 +196,14 @@ ggplot_add.tip_link_layer <- function(object, plot, object_name, ...) {
         mapping <- utils::modifyList(mapping, object$mapping)
     }
     params <- c(list(data = seg, mapping = mapping), object$params)
-    layer <- do.call(ggplot2::geom_segment, params)
+    geom_fun <- if (object$geom == "curve") {
+        ggplot2::geom_curve
+    } else {
+        ggplot2::geom_segment
+    }
+    if (object$geom == "curve") {
+        params$curvature <- object$curvature
+    }
+    layer <- do.call(geom_fun, params)
     ggplot2::ggplot_add(layer, plot, object_name, ...)
 }

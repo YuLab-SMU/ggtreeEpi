@@ -1,8 +1,9 @@
 # ggtreeEpi
 
 `ggtreeEpi` adds epidemiological annotation layers to the `ggtree` grammar of
-graphics. Generic plotting primitives live in `ggtree`, and reading/writing
-time-stamped tree data lives in `treeio`.
+graphics. All plotting functions return layers that are added to a plot with
+`+`; generic primitives live in `ggtree`, and time-stamped tree data input and
+output lives in `treeio`.
 
 ## Example
 
@@ -19,32 +20,56 @@ mrsd <- treelayout::decimal2Date(max(tr@data$num_date))
 p <- ggtree(tr, mrsd = mrsd, as.Date = TRUE) +
      geom_tippoint(aes(color = region))
 
-q <- facet_clade_freq(p, clade = "region", binwidth = "year")
-q <- facet_sampling(q, binwidth = "year")
-q + geom_migration("region")
+q <- p + facet_clade_freq(clade = "region", binwidth = "year") +
+         facet_sampling(binwidth = "year")
+
+set.seed(1)
+dates <- seq(as.Date("2012-01-01"), as.Date("2016-09-01"), by = "month")
+rt <- data.frame(date = dates, mean = runif(length(dates), 0.6, 1.8))
+rt$lower <- rt$mean - 0.25
+rt$upper <- rt$mean + 0.25
+
+q + facet_timeseries(rt,
+    mapping = aes(x = date, y = mean, ymin = lower, ymax = upper),
+    panel = "Rt")
 ```
 
 ![demo](figures/demo.png)
 
-- `facet_clade_freq()` and `facet_sampling()` use `facet_plot(align = "x")`
-  from `ggtree`, which stacks the annotation panel below the tree and shares
-  its x axis.
+## Other layers
+
+```r
+# discrete state transitions along branches
+p + geom_migration("region", geom = "curve", label = TRUE)
+
+# mutation labels from Nextstrain branch_attrs
+p + geom_mutation()
+
+# map inset and tip links; the map can sit at a node, at a panel position,
+# or beside the tree (reserve = "right")
+p2 + inset_map(map, position = "right", reserve = "right",
+               width = 0.4, height = 0.3) +
+     geom_tip_link()
+
+# TreeTime mugration output
+mug <- read.treetime.mugration(dir)
+```
+
+- `facet_clade_freq()`, `facet_sampling()` and `facet_timeseries()` add
+  annotation panels sharing the tree x axis.
 - `geom_migration()` draws discrete state transitions along branches and
   needs the state on internal nodes (e.g. from ancestral state reconstruction
   or a Nextstrain JSON tree). It supports the rectangular layout.
-- `inset_map()` places a geographic map (an `sf` object, a coordinate data
-  frame or a ggplot) at a tree node. It records the inset geometry on the
-  plot, so `geom_tip_link()` can draw segments from tips to their locations
-  on the map:
+- `geom_mutation()` draws mutation labels at branch midpoints from the
+  `branch_attrs` column produced by `read.nextstrain.json()`.
+- `inset_map()` places a geographic map (`sf`, a coordinate data frame or a
+  ggplot) at a tree node, at a panel position, or beside the tree using
+  `reserve = "left"/"right"`. It records the inset geometry on the plot, so
+  `geom_tip_link()` can draw segments from tips to their map locations. Tip
+  coordinates must be in the same coordinate system as the map.
+- `read.treetime.mugration()` reads TreeTime mugration output into a `treedata`
+  object with node states and `prob_<state>` columns.
 
-```r
-## tree data (or `data`) needs lon/lat columns for the tips
-p <- p %<+% tip_locations
-p <- inset_map(p, map, node = root, width = 0.25, height = 0.25)
-p + geom_tip_link()
-```
-
-  The tip coordinates must be in the same coordinate system as the map.
-
-Next steps include Microreact import/export, TreeTime mugration input and
-growth-rate/Rt tracks.
+See the vignette for a quick start and the
+[book chapter](https://yulab-smu.top/treedata-book-2ed/14c_ggtreeEpi.html#sec-ggtreeEpi)
+for the full documentation.

@@ -11,9 +11,15 @@
 #' @param mapping optional ggplot2 aesthetic mapping. The data has columns
 #'   `.from` and `.to` which can be mapped, e.g. `aes(color = .from)`.
 #'   Coordinates `x`, `xend`, `y`, `yend` are always supplied.
-#' @param ... additional arguments passed to [ggplot2::geom_segment()].
+#' @param ... additional arguments passed to [ggplot2::geom_segment()] or
+#'   [ggplot2::geom_curve()].
+#' @param geom one of `"segment"` (default) or `"curve"`.
+#' @param curvature curvature of the curve when `geom = "curve"`.
 #' @param arrow arrow specification, see [grid::arrow()]. Use `NULL` for no
 #'   arrow head.
+#' @param label logical; annotate the new state at the end of each transition.
+#' @param label_args optional list of additional arguments passed to
+#'   [ggplot2::geom_text()].
 #' @return a layer that can be added to a `ggtree` plot.
 #' @export
 #' @examples
@@ -23,10 +29,14 @@
 #' p + geom_migration("region")
 #' }
 geom_migration <- function(trait, mapping = NULL, ...,
+                           geom = c("segment", "curve"), curvature = 0.2,
                            arrow = grid::arrow(length = grid::unit(0.15, "cm"),
-                                               type = "closed")) {
+                                               type = "closed"),
+                           label = FALSE, label_args = list()) {
+    geom <- match.arg(geom)
     structure(list(trait = trait, mapping = mapping,
-                   params = list(...), arrow = arrow),
+                   params = list(...), geom = geom, curvature = curvature,
+                   arrow = arrow, label = label, label_args = label_args),
               class = "migration_layer")
 }
 
@@ -78,8 +88,29 @@ ggplot_add.migration_layer <- function(object, plot, object_name, ...) {
     } else {
         mapping <- utils::modifyList(mapping, object$mapping)
     }
+    geom_fun <- if (object$geom == "curve") {
+        ggplot2::geom_curve
+    } else {
+        ggplot2::geom_segment
+    }
     params <- c(list(data = seg, mapping = mapping, arrow = object$arrow),
                 object$params)
-    layer <- do.call(ggplot2::geom_segment, params)
-    ggplot2::ggplot_add(layer, plot, object_name, ...)
+    if (object$geom == "curve") {
+        params$curvature <- object$curvature
+    }
+    layer <- do.call(geom_fun, params)
+    res <- ggplot2::ggplot_add(layer, plot, object_name, ...)
+    if (isTRUE(object$label)) {
+        lab_map <- ggplot2::aes(x = .data$xend, y = .data$yend,
+                                label = .data$.to)
+        lab_params <- list(size = 3, vjust = -0.5, hjust = 0,
+                           inherit.aes = FALSE)
+        if (length(object$label_args)) {
+            lab_params <- utils::modifyList(lab_params, object$label_args)
+        }
+        lab_layer <- do.call(ggplot2::geom_text,
+                             c(list(data = seg, mapping = lab_map), lab_params))
+        res <- ggplot2::ggplot_add(lab_layer, res, object_name, ...)
+    }
+    res
 }

@@ -8,7 +8,11 @@ geom_migration(
   trait,
   mapping = NULL,
   ...,
-  arrow = grid::arrow(length = grid::unit(0.15, "cm"), type = "closed")
+  geom = c("segment", "curve"),
+  curvature = 0.2,
+  arrow = grid::arrow(length = grid::unit(0.15, "cm"), type = "closed"),
+  label = FALSE,
+  label_args = list()
 )
 }
 \arguments{
@@ -18,10 +22,20 @@ geom_migration(
 \code{.from} and \code{.to} which can be mapped, e.g. \code{aes(color = .from)}.
 Coordinates \code{x}, \code{xend}, \code{y}, \code{yend} are always supplied.}
 
-\item{...}{additional arguments passed to \code{\link[ggplot2:geom_segment]{ggplot2::geom_segment()}}.}
+\item{...}{additional arguments passed to \code{\link[ggplot2:geom_segment]{ggplot2::geom_segment()}} or
+\code{\link[ggplot2:geom_curve]{ggplot2::geom_curve()}}.}
+
+\item{geom}{one of \code{"segment"} (default) or \code{"curve"}.}
+
+\item{curvature}{curvature of the curve when \code{geom = "curve"}.}
 
 \item{arrow}{arrow specification, see \code{\link[grid:arrow]{grid::arrow()}}. Use \code{NULL} for no
 arrow head.}
+
+\item{label}{logical; annotate the new state at the end of each transition.}
+
+\item{label_args}{optional list of additional arguments passed to
+\code{\link[ggplot2:geom_text]{ggplot2::geom_text()}}.}
 }
 \value{
 a layer that can be added to a \code{ggtree} plot.

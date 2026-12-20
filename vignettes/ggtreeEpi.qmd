@@ -1,0 +1,113 @@
+---
+title: "ggtreeEpi: visualizing temporal, geographic and epidemiological data on trees"
+author:
+- name: Guangchuang Yu
+  email: guangchuangyu@gmail.com
+  affiliation: Department of Bioinformatics, School of Basic Medical Sciences, Southern Medical University
+date: "`r Sys.Date()`"
+vignette: >
+  %\VignetteIndexEntry{ggtreeEpi}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  warning = FALSE,
+  message = FALSE
+)
+library(ggtreeEpi)
+library(ggtree)
+library(treeio)
+library(ggplot2)
+```
+
+# Introduction
+
+`ggtreeEpi` adds epidemiological annotation layers to the `ggtree` grammar of
+graphics. The package follows the same division of labour as the rest of the
+`ggtree` family: `treeio` reads and writes time-stamped tree data, `ggtree`
+provides the generic layers (`facet_plot(align = "x")` and `ggpp`-based
+insets), and `ggtreeEpi` adds the domain-oriented layers.
+
+The package provides:
+
+* `facet_clade_freq()` to plot clade proportions over time in a panel sharing
+  the x axis with a time-scaled tree;
+* `facet_sampling()` to plot sampled tips per time bin;
+* `facet_timeseries()` to align any time series (e.g. Rt or growth rate) with
+  the tree, with an optional ribbon for uncertainty;
+* `geom_migration()` to draw discrete state transitions along branches;
+* `inset_map()` and `geom_tip_link()` to place a map at a node and connect
+  tips to their geographic locations.
+
+# Quick start
+
+Read a Nextstrain JSON file as a time-scaled tree with
+`treeio::read.nextstrain.json()` and draw the tree with a calendar-year axis:
+
+```{r}
+#| label: quick-start-nextstrain
+#| fig-width: 6
+#| fig-height: 8
+file <- system.file("extdata", "nextstrain.json", "minimal_v2.json",
+                    package = "treeio")
+tr <- read.nextstrain.json(file, branch.length = "num_date")
+mrsd <- treelayout::decimal2Date(max(tr@data$num_date))
+
+p <- ggtree(tr, mrsd = mrsd, as.Date = TRUE) +
+    geom_tippoint(aes(color = region), size = 1.5)
+
+p + facet_clade_freq(clade = "region", binwidth = "year") +
+    facet_sampling(binwidth = "year")
+```
+
+The clade-frequency panel uses `facet_plot(align = "x")` from `ggtree`; the
+tree and the annotation panels share the x axis. A time series such as an Rt
+estimate can be aligned in the same way:
+
+```{r}
+#| label: quick-start-timeseries
+#| fig-width: 6
+#| fig-height: 8
+set.seed(1)
+dates <- seq(as.Date("2012-01-01"), as.Date("2016-09-01"), by = "month")
+rt <- data.frame(date = dates, mean = runif(length(dates), 0.6, 1.8))
+rt$lower <- rt$mean - 0.25
+rt$upper <- rt$mean + 0.25
+
+p + facet_clade_freq(clade = "region", binwidth = "year") +
+    facet_sampling(binwidth = "year") +
+    facet_timeseries(rt,
+        mapping = aes(x = date, y = mean, ymin = lower, ymax = upper),
+        panel = "Rt")
+```
+
+# Full documentation
+
+Please go to <https://yulab-smu.top/treedata-book-2ed/> for the full
+documentation. The relevant section of the book is:
+
+- [Visualizing Temporal, Geographic and Epidemiological Data with ggtreeEpi](https://yulab-smu.top/treedata-book-2ed/14c_ggtreeEpi.html#sec-ggtreeEpi)
+
+It covers Nextstrain JSON input, TreeTime mugration output, clade frequency
+and sampling panels, general time-series panels, migration arrows, map insets
+and tip-to-map links.
+
+# Citation
+
+If you use `ggtreeEpi` in published research, please cite:
+
+1. __G Yu__. Data Integration, Manipulation and Visualization of Phylogenetic
+Trees. Chapman and Hall/CRC, 2022. doi: [10.1201/9781003279242](https://doi.org/10.1201/9781003279242).
+
+# Need help?
+
+If you have questions or issues, please visit the
+[ggtree homepage](https://guangchuangyu.github.io/software/ggtree/) or open an
+issue at the
+[ggtreeEpi GitHub issue tracker](https://github.com/YuLab-SMU/ggtreeEpi/issues).

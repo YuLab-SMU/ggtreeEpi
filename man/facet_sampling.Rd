@@ -4,11 +4,9 @@
 \alias{facet_sampling}
 \title{Sampling density over time aligned with the tree}
 \usage{
-facet_sampling(p, time = NULL, binwidth = NULL, panel = "Sampling", ...)
+facet_sampling(time = NULL, binwidth = NULL, panel = "Sampling", ...)
 }
 \arguments{
-\item{p}{a \code{ggtree} plot object.}
-
 \item{time}{name of the column with the time of each tip. If \code{NULL}
 (default) the x coordinate of the tips is used, which is the sampling time
 for a time-scaled tree produced by \code{ggtree(..., mrsd = ..., as.Date = TRUE)}
@@ -24,7 +22,7 @@ numeric (decimal-year) time vector a number in years; default \code{0.25}.}
 \item{...}{additional arguments passed to \code{\link[ggtree:facet_plot]{ggtree::facet_plot()}}.}
 }
 \value{
-the \code{ggtree} plot with an x-aligned sampling panel.
+a layer that can be added to a \code{ggtree} plot with \code{+}.
 }
 \description{
 Counts sampled tips in successive time bins and adds a bar panel that
@@ -32,8 +30,7 @@ shares the x axis with the tree.
 }
 \examples{
 \dontrun{
-tr <- read.nextstrain.json(file, branch.length = "num_date")
-p <- ggtree(tr, mrsd = max(tr@data$num_date), as.Date = TRUE)
-facet_sampling(p, binwidth = "month")
+p <- ggtree(tr, mrsd = mrsd, as.Date = TRUE)
+p + facet_sampling(binwidth = "month")
 }
 }
