@@ -1,5 +1,6 @@
-# ggtreeEpi 0.0.1.003
+# ggtreeEpi 0.0.1.004
 
++ `facet_clade_freq(smooth = TRUE)` fits a binomial logistic regression (natural spline, controlled by `df`) for each clade and draws smoothed trajectories with an approximate confidence ribbon (`level`) (2026-12-20, Sun)
 + `geom_mutation()` labels branch mutations from the `branch_attrs` column produced by `treeio::read.nextstrain.json()` (2026-12-20, Sun)
 + `geom_migration()` gains `geom = "curve"`, `curvature` and `label` to draw curved transition arrows and state labels (2026-12-20, Sun)
 + `geom_tip_link()` gains `geom = "curve"`, `curvature` and `crs = 4326`; coordinates are transformed to the CRS of an `sf` map before linking (2026-12-20, Sun)

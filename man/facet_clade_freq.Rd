@@ -9,6 +9,9 @@ facet_clade_freq(
   time = NULL,
   binwidth = NULL,
   normalize = TRUE,
+  smooth = FALSE,
+  level = 0.95,
+  df = NULL,
   panel = "Clade frequency",
   ...
 )
@@ -27,7 +30,18 @@ tree not scaled to time, pass a tip date column here.}
 numeric (decimal-year) time vector a number in years; default \code{0.25}.}
 
 \item{normalize}{logical; stack bars to proportions (default \code{TRUE}) or
-plot raw counts.}
+plot raw counts. Ignored when \code{smooth = TRUE}.}
+
+\item{smooth}{logical; when \code{TRUE}, fit a binomial logistic regression for
+each clade over time (a natural spline with \code{df} degrees of freedom) and
+draw smoothed proportion trajectories with an approximate confidence
+ribbon instead of stacked bars.}
+
+\item{level}{confidence level of the ribbon when \code{smooth = TRUE}.}
+
+\item{df}{degrees of freedom of the natural spline when \code{smooth = TRUE}.
+\code{NULL} uses \verb{min(2, number of bins - 1)}; \code{df = 1} gives a logistic
+(constant log-odds growth) fit.}
 
 \item{panel}{panel label.}
 

@@ -19,7 +19,15 @@
 #'   `"month"` (default), `"quarter"`, `"year"`, or a number of days. For a
 #'   numeric (decimal-year) time vector a number in years; default `0.25`.
 #' @param normalize logical; stack bars to proportions (default `TRUE`) or
-#'   plot raw counts.
+#'   plot raw counts. Ignored when `smooth = TRUE`.
+#' @param smooth logical; when `TRUE`, fit a binomial logistic regression for
+#'   each clade over time (a natural spline with `df` degrees of freedom) and
+#'   draw smoothed proportion trajectories with an approximate confidence
+#'   ribbon instead of stacked bars.
+#' @param level confidence level of the ribbon when `smooth = TRUE`.
+#' @param df degrees of freedom of the natural spline when `smooth = TRUE`.
+#'   `NULL` uses `min(2, number of bins - 1)`; `df = 1` gives a logistic
+#'   (constant log-odds growth) fit.
 #' @param panel panel label.
 #' @param ... additional arguments passed to [ggtree::facet_plot()], such as
 #'   `width` or ggplot2 layer parameters. `width` defaults to 0.8 of the bin width.
@@ -32,9 +40,11 @@
 #' p + facet_clade_freq(clade = "clade_membership", binwidth = "year")
 #' }
 facet_clade_freq <- function(clade, time = NULL, binwidth = NULL,
-                             normalize = TRUE, panel = "Clade frequency", ...) {
+                             normalize = TRUE, smooth = FALSE, level = 0.95,
+                             df = NULL, panel = "Clade frequency", ...) {
     structure(list(clade = clade, time = time, binwidth = binwidth,
-                   normalize = normalize, panel = panel,
+                   normalize = normalize, smooth = smooth, level = level,
+                   df = df, panel = panel,
                    params = list(...)), class = "clade_freq_layer")
 }
 
@@ -68,6 +78,89 @@ ggplot_add.clade_freq_layer <- function(object, plot, object_name, ...) {
                                FUN = length)
     counts$clade <- factor(counts$clade, levels = sort(unique(state[keep])))
     counts <- counts[order(counts$bin, counts$clade), , drop = FALSE]
+
+    if (isTRUE(object$smooth)) {
+        bins <- sort(unique(counts$bin))
+        if (length(bins) < 2) {
+            stop("at least two time bins are needed for smoothing", call. = FALSE)
+        }
+        clades <- levels(counts$clade)
+        grid <- expand.grid(bin = bins, clade = factor(clades, levels = clades),
+                            KEEP.OUT.ATTRS = FALSE)
+        grid <- merge(grid, counts, by = c("bin", "clade"), all.x = TRUE)
+        grid$count[is.na(grid$count)] <- 0L
+        totals <- stats::aggregate(list(total = counts$count),
+                                   by = list(bin = counts$bin), FUN = sum)
+        grid$total <- totals$total[match(as.character(grid$bin),
+                                         as.character(totals$bin))]
+        ndf <- object$df
+        if (is.null(ndf)) {
+            ndf <- min(2L, max(1L, length(bins) - 1L))
+        }
+        ndf <- as.integer(ndf)
+        if (ndf < 1L || ndf > length(bins) - 1L) {
+            stop("`df` should be between 1 and the number of time bins minus one",
+                 call. = FALSE)
+        }
+        bin_num <- as.numeric(grid$bin)
+        xgrid <- seq(min(bin_num), max(bin_num), length.out = 100)
+        z <- stats::qnorm(1 - (1 - object$level) / 2)
+        predictions <- list()
+        for (cl in clades) {
+            sub <- grid[grid$clade == cl, , drop = FALSE]
+            fit_data <- data.frame(success = sub$count,
+                                   failure = sub$total - sub$count,
+                                   x = as.numeric(sub$bin))
+            form <- if (ndf == 1L) {
+                cbind(success, failure) ~ x
+            } else {
+                cbind(success, failure) ~ splines::ns(x, df = ndf)
+            }
+            fit <- tryCatch(stats::glm(form, data = fit_data,
+                                       family = stats::binomial()),
+                            error = function(e) NULL)
+            if (is.null(fit)) next
+            pr <- tryCatch(stats::predict(fit, newdata = data.frame(x = xgrid),
+                                          type = "link", se.fit = TRUE),
+                           error = function(e) NULL)
+            if (is.null(pr)) next
+            xx <- if (inherits(counts$bin, "Date")) {
+                as.Date(xgrid, origin = "1970-01-01")
+            } else {
+                xgrid
+            }
+            predictions[[length(predictions) + 1L]] <- data.frame(
+                .x = xx,
+                .fit = stats::plogis(pr$fit),
+                .lower = stats::plogis(pr$fit - z * pr$se.fit),
+                .upper = stats::plogis(pr$fit + z * pr$se.fit),
+                .clade = factor(cl, levels = clades)
+            )
+        }
+        if (!length(predictions)) {
+            stop("could not fit smoothed clade frequencies", call. = FALSE)
+        }
+        pred <- do.call(rbind, predictions)
+        line_args <- object$params
+        line_args$width <- NULL
+        line_args$position <- NULL
+        p <- do.call(ggtree::facet_plot,
+                     c(list(p = p, panel = object$panel, data = pred,
+                            geom = ggplot2::geom_ribbon,
+                            mapping = ggplot2::aes(x = .data$.x,
+                                                   ymin = .data$.lower,
+                                                   ymax = .data$.upper,
+                                                   fill = .data$.clade),
+                            align = "x", alpha = 0.2, inherit.aes = FALSE)))
+        return(do.call(ggtree::facet_plot,
+                       c(list(p = p, panel = object$panel, data = pred,
+                              geom = ggplot2::geom_line,
+                              mapping = ggplot2::aes(x = .data$.x,
+                                                     y = .data$.fit,
+                                                     colour = .data$.clade),
+                              align = "x"), line_args)))
+    }
+
     pos <- if (object$normalize) "fill" else "stack"
     args <- object$params
     if (is.null(args$width)) {

@@ -327,3 +327,23 @@ test_that("geom_tip_link transforms coordinates for projected sf maps", {
     geoms <- vapply(q2$layers, function(z) class(z$geom)[1], character(1))
     expect_true(any(grepl("GeomCurve", geoms)))
 })
+
+test_that("facet_clade_freq smooths trajectories with confidence ribbons", {
+    set.seed(42)
+    tr <- ape::rtree(30)
+    tr$edge.length <- tr$edge.length * 2
+    p <- ggtree(tr, mrsd = as.Date("2020-01-01"), as.Date = TRUE)
+    md <- data.frame(label = tr$tip.label,
+                     clade = sample(c("X", "Y"), 30, replace = TRUE))
+    p <- p %<+% md
+    q <- p + facet_clade_freq(clade = "clade", binwidth = "quarter",
+                              smooth = TRUE)
+    b <- ggplot_build(q)
+    expect_length(b$layout$panel_params, 2)
+    geoms <- vapply(q$layers, function(z) class(z$geom)[1], character(1))
+    expect_true(any(grepl("GeomRibbon", geoms)))
+    expect_true(any(grepl("GeomLine", geoms)))
+    rib_i <- which(grepl("GeomRibbon", geoms))
+    rib <- b$data[[rib_i]]
+    expect_true(all(rib$ymin >= 0 & rib$ymax <= 1))
+})
