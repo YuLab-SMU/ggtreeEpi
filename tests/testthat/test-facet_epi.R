@@ -108,3 +108,51 @@ test_that("inset_map accepts an sf map", {
     q <- inset_map(p, map, node = root, width = 0.2, height = 0.2)
     expect_s3_class(q, "ggtree")
 })
+
+test_that("geom_tip_link links tips to the recorded map inset", {
+    skip_if_not_installed("ggimage")
+    tr <- make_time_tree()
+    p <- ggtree(tr, mrsd = as.Date("2020-01-01"), as.Date = TRUE)
+    md <- data.frame(label = tr$tip.label,
+                     lon = c(0, 2, 8, 10), lat = c(0, 2, 8, 10))
+    p <- p %<+% md
+    root <- p$data$node[p$data$parent == p$data$node][1]
+    map <- data.frame(lon = c(0, 10), lat = c(0, 10))
+    q <- inset_map(p, map, node = root, width = 0.2, height = 0.2)
+    q2 <- q + geom_tip_link()
+    b <- ggplot_build(q2)
+    seg <- b$data[[length(b$data)]]
+    expect_equal(nrow(seg), 4)
+    expect_true(all(is.finite(seg$xend)))
+    expect_true(all(is.finite(seg$yend)))
+    pp <- ggplot_build(p)$layout$panel_params[[1]]
+    xr <- as.numeric(pp$x$continuous_range)
+    xx <- as.numeric(p$data$x[root])
+    span <- 0.2 * diff(xr)
+    expect_true(all(seg$xend >= xx - span / 2 & seg$xend <= xx + span / 2))
+})
+
+test_that("geom_tip_link accepts coordinates from a separate data frame", {
+    skip_if_not_installed("ggimage")
+    tr <- make_time_tree()
+    p <- ggtree(tr, mrsd = as.Date("2020-01-01"), as.Date = TRUE)
+    root <- p$data$node[p$data$parent == p$data$node][1]
+    map <- data.frame(lon = c(0, 10), lat = c(0, 10))
+    coords <- data.frame(label = tr$tip.label,
+                         lon = c(0, 2, 8, 10), lat = c(0, 2, 8, 10))
+    q <- inset_map(p, map, node = root, width = 0.2, height = 0.2)
+    q2 <- q + geom_tip_link(data = coords)
+    seg <- ggplot_build(q2)$data[[length(q2$layers)]]
+    expect_equal(nrow(seg), 4)
+})
+
+test_that("geom_tip_link needs a map inset and coordinates", {
+    tr <- make_time_tree()
+    p <- ggtree(tr, mrsd = as.Date("2020-01-01"), as.Date = TRUE)
+    expect_error(p + geom_tip_link(), "no map inset")
+    skip_if_not_installed("ggimage")
+    root <- p$data$node[p$data$parent == p$data$node][1]
+    map <- data.frame(lon = c(0, 10), lat = c(0, 10))
+    q <- inset_map(p, map, node = root)
+    expect_error(q + geom_tip_link(), "no `lon`/`lat`|lon.*lat")
+})

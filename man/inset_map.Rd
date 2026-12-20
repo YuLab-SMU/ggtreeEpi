@@ -10,9 +10,13 @@ inset_map(
   node,
   width = 0.2,
   height = 0.2,
+  hjust = 0,
+  vjust = 0,
+  x = "node",
+  reverse_x = FALSE,
+  reverse_y = FALSE,
   lon = "lon",
-  lat = "lat",
-  ...
+  lat = "lat"
 )
 }
 \arguments{
@@ -25,9 +29,16 @@ ggplot2 object.}
 
 \item{width, height}{relative size of the inset, as in \code{\link[ggtree:inset]{ggtree::inset()}}.}
 
-\item{lon, lat}{column names with coordinates when \code{map} is a data frame.}
+\item{hjust, vjust}{offsets of the inset centre from the node, as in
+\code{\link[ggtree:inset]{ggtree::inset()}}.}
 
-\item{...}{additional arguments passed to \code{\link[ggtree:inset]{ggtree::inset()}}.}
+\item{x}{one of \code{"node"} (default), \code{"branch"} or \code{"edge"}; where the
+inset is anchored.}
+
+\item{reverse_x, reverse_y}{logical; reverse the inset coordinates, as in
+\code{\link[ggtree:inset]{ggtree::inset()}}.}
+
+\item{lon, lat}{column names with coordinates when \code{map} is a data frame.}
 }
 \value{
 the \code{ggtree} plot with the map inset.
@@ -37,10 +48,16 @@ Places a geographic map at a node of the tree using \code{\link[ggtree:inset]{gg
 The map can be an \code{sf} object, a data frame of longitudes and latitudes,
 or any ggplot2 object (for example a pre-built map plot).
 }
+\details{
+The inset geometry (map, node, size and offsets) is recorded on the
+returned plot so that \code{\link[=geom_tip_link]{geom_tip_link()}} can connect tips to points inside
+the map without repeating these arguments.
+}
 \examples{
 \dontrun{
 tr <- read.nextstrain.json(file)
 p <- ggtree(tr)
-inset_map(p, map, node = 1, width = 0.2, height = 0.2)
+p <- inset_map(p, map, node = 1, width = 0.2, height = 0.2)
+p + geom_tip_link()
 }
 }

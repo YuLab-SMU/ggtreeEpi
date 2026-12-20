@@ -33,8 +33,18 @@ q + geom_migration("region")
   needs the state on internal nodes (e.g. from ancestral state reconstruction
   or a Nextstrain JSON tree). It supports the rectangular layout.
 - `inset_map()` places a geographic map (an `sf` object, a coordinate data
-  frame or a ggplot) at a tree node.
+  frame or a ggplot) at a tree node. It records the inset geometry on the
+  plot, so `geom_tip_link()` can draw segments from tips to their locations
+  on the map:
 
-The current version is an initial slice: time-structured annotation panels,
-discrete state transitions and map insets. Cross-coordinate linking between
-tips and map locations is left for a following iteration.
+```r
+## tree data (or `data`) needs lon/lat columns for the tips
+p <- p %<+% tip_locations
+p <- inset_map(p, map, node = root, width = 0.25, height = 0.25)
+p + geom_tip_link()
+```
+
+  The tip coordinates must be in the same coordinate system as the map.
+
+Next steps include Microreact import/export, TreeTime mugration input and
+growth-rate/Rt tracks.
