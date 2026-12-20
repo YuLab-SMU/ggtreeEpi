@@ -173,3 +173,10 @@ tails <- function(x) x[length(x)]
     }
     stop("unsupported tree time scale", call. = FALSE)
 }
+
+## resolve an aesthetic quosure to its column name (handles .data$x in ggplot2 3.5+)
+.aesthetic_name <- function(x) {
+    lbl <- rlang::as_label(x)
+    sub("^\\.data\\$", "", lbl)
+}
+
