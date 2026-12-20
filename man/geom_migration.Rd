@@ -58,6 +58,8 @@ attributes of a Nextstrain JSON tree.
 \details{
 The layer supports the rectangular, circular, fan and inward circular
 layouts.
+
+This function is a thin wrapper around \code{\link[ggtree:geom_transition]{ggtree::geom_transition()}}.
 }
 \examples{
 file <- system.file("extdata", "nextstrain.json", "minimal_v2.json",

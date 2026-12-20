@@ -1,6 +1,6 @@
 Package: ggtreeEpi
 Title: Visualize Temporal, Geographic and Epidemiological Data on Phylogenies
-Version: 0.0.1.009
+Version: 0.0.1.010
 Authors@R: c(
     person(given = "Guangchuang", family = "Yu",
            email = "guangchuangyu@gmail.com",
@@ -17,7 +17,7 @@ Description: 'ggtreeEpi' extends 'ggtree' with layers for visualizing
 Depends:
     R (>= 4.2.0)
 Imports:
-    ggtree,
+    ggtree (>= 4.5.2.009),
     ggnewscale,
     ggplot2,
     ggpp,

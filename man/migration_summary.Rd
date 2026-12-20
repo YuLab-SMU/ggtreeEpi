@@ -24,6 +24,9 @@ Counts directed transitions between states of a discrete trait across tree
 branches (parent to child). The result can be used to build transition
 matrices or flow diagrams.
 }
+\details{
+This function is a thin wrapper around \code{\link[ggtree:transition_summary]{ggtree::transition_summary()}}.
+}
 \examples{
 file <- system.file("extdata", "nextstrain.json", "minimal_v2.json",
                     package = "treeio")

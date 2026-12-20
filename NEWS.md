@@ -1,5 +1,6 @@
-# ggtreeEpi 0.0.1.009
+# ggtreeEpi 0.0.1.010
 
++ `geom_migration()` and `migration_summary()` are now thin wrappers around the new `ggtree::geom_transition()` and `ggtree::transition_summary()` (2026-12-20, Sun)
 + release preparation: add biocViews, SystemRequirements, runnable examples for exported functions, expand the Description and add session information to the vignette (2026-12-20, Sun)
 + `geom_hpd()` adds `sf` HPD polygons (for example seraphim continuous phylogeography results) to a map plot (2026-12-20, Sun)
 + `transmission_tree()` converts case/infector/time data (for example reshaped outbreaker2 or TransPhylo output) into a transmission tree that can be plotted with `ggtree` (2026-12-20, Sun)
