@@ -12,14 +12,10 @@
 #' @return a ggplot2 layer.
 #' @export
 #' @examples
-#' \dontrun{
-#' library(sf)
-#' map <- ggplot2::map_data("world")
-#' hpd <- sf::st_sf(node = 1, geometry = sf::st_sfc(sf::st_polygon(list(
-#'     rbind(c(140, -40), c(155, -40), c(155, -20), c(140, -20), c(140, -40))))))
-#' ggplot(world, aes(long, lat, group = group)) +
-#'     geom_polygon(fill = "grey90") +
-#'     geom_hpd(hpd)
+#' if (requireNamespace("sf", quietly = TRUE)) {
+#'     hpd <- sf::st_sf(node = 1, geometry = sf::st_sfc(sf::st_polygon(list(
+#'         rbind(c(0, 0), c(1, 0), c(1, 1), c(0, 1), c(0, 0))))))
+#'     ggplot2::ggplot() + geom_hpd(hpd) + ggplot2::coord_sf()
 #' }
 geom_hpd <- function(data, mapping = NULL, ...) {
     if (!requireNamespace("sf", quietly = TRUE)) {

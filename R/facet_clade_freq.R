@@ -34,11 +34,10 @@
 #' @return a layer that can be added to a `ggtree` plot with `+`.
 #' @export
 #' @examples
-#' \dontrun{
-#' p <- ggtree(tr, mrsd = mrsd, as.Date = TRUE)
-#' p + facet_clade_freq(clade = "clade_membership")
-#' p + facet_clade_freq(clade = "clade_membership", binwidth = "year")
-#' }
+#' tr <- ape::rtree(6)
+#' p <- ggtree::ggtree(tr)
+#' p$data$clade <- rep(c("A", "B"), length.out = nrow(p$data))
+#' p + facet_clade_freq(clade = "clade", binwidth = 0.5)
 facet_clade_freq <- function(clade, time = NULL, binwidth = NULL,
                              normalize = TRUE, smooth = FALSE, level = 0.95,
                              df = NULL, panel = "Clade frequency", ...) {

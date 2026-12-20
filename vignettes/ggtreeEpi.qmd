@@ -57,7 +57,7 @@ Read a Nextstrain JSON file as a time-scaled tree with
 file <- system.file("extdata", "nextstrain.json", "minimal_v2.json",
                     package = "treeio")
 tr <- read.nextstrain.json(file, branch.length = "num_date")
-mrsd <- treelayout::decimal2Date(max(tr@data$num_date))
+mrsd <- treelayout::decimal2Date(max(treeio::as_tibble(tr)$num_date))
 
 p <- ggtree(tr, mrsd = mrsd, as.Date = TRUE) +
     geom_tippoint(aes(color = region), size = 1.5)
@@ -111,3 +111,10 @@ If you have questions or issues, please visit the
 [ggtree homepage](https://guangchuangyu.github.io/software/ggtree/) or open an
 issue at the
 [ggtreeEpi GitHub issue tracker](https://github.com/YuLab-SMU/ggtreeEpi/issues).
+
+# Session info
+
+```{r}
+#| label: session-info
+sessionInfo()
+```

@@ -55,9 +55,11 @@ data (or from \code{data}), in columns named by \code{lon} and \code{lat}; the c
 must be in the same coordinate system as the map.
 }
 \examples{
-\dontrun{
-p <- ggtree(tr, mrsd = mrsd, as.Date = TRUE)
-p + inset_map(map, node = root, width = 0.25, height = 0.25) +
-    geom_tip_link()
-}
+tr <- ape::rtree(4)
+locs <- data.frame(label = tr$tip.label, lon = 1:4, lat = 1:4)
+p <- ggtree::`\%<+\%`(ggtree::ggtree(tr), locs)
+map <- ggplot2::ggplot(data.frame(x = 0:5, y = 0:5),
+                       ggplot2::aes(x = x, y = y)) +
+    ggplot2::geom_point()
+p + inset_map(map, width = 0.2, height = 0.2) + geom_tip_link()
 }

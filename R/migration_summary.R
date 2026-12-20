@@ -32,11 +32,11 @@
 #'   sorted by decreasing count, or a count matrix when `as_matrix = TRUE`.
 #' @export
 #' @examples
-#' \dontrun{
-#' tr <- read.nextstrain.json(file)
+#' file <- system.file("extdata", "nextstrain.json", "minimal_v2.json",
+#'                     package = "treeio")
+#' tr <- treeio::read.nextstrain.json(file)
 #' migration_summary(tr, "region")
 #' migration_summary(tr, "region", as_matrix = TRUE)
-#' }
 migration_summary <- function(x, trait, as_matrix = FALSE) {
     d <- .migration_tree_data(x)
     if (!trait %in% colnames(d)) {
@@ -85,11 +85,11 @@ migration_summary <- function(x, trait, as_matrix = FALSE) {
 #' @return a ggplot2 layer.
 #' @export
 #' @examples
-#' \dontrun{
-#' tr <- read.nextstrain.json(file)
+#' file <- system.file("extdata", "nextstrain.json", "minimal_v2.json",
+#'                     package = "treeio")
+#' tr <- treeio::read.nextstrain.json(file)
 #' ms <- migration_summary(tr, "region")
-#' ggplot() + geom_migration_matrix(ms)
-#' }
+#' ggplot2::ggplot() + geom_migration_matrix(ms)
 geom_migration_matrix <- function(data, mapping = NULL, ...) {
     if (is.matrix(data)) {
         if (!is.numeric(data)) {

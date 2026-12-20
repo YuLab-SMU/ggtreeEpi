@@ -26,15 +26,10 @@
 #' @return a layer that can be added to a `ggtree` plot with `+`.
 #' @export
 #' @examples
-#' \dontrun{
-#' p <- ggtree(tr, mrsd = mrsd, as.Date = TRUE)
-#' rt <- data.frame(date = seq(as.Date("2014-01-01"),
-#'                             as.Date("2016-12-01"), by = "month"),
-#'                  mean = runif(36), lower = runif(36, 0.5, 1),
-#'                  upper = runif(36, 1.2, 2))
-#' p + facet_timeseries(rt, mapping = ggplot2::aes(x = date, y = mean,
-#'                                                 ymin = lower, ymax = upper))
-#' }
+#' tr <- ape::rtree(6)
+#' p <- ggtree::ggtree(tr)
+#' ts <- data.frame(time = c(0, 1, 2), value = c(1, 2, 3))
+#' p + facet_timeseries(ts)
 facet_timeseries <- function(data, mapping = NULL,
                              geom = ggplot2::geom_line,
                              ribbon = NULL, ribbon_alpha = 0.2,

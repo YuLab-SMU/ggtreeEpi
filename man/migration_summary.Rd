@@ -25,9 +25,9 @@ branches (parent to child). The result can be used to build transition
 matrices or flow diagrams.
 }
 \examples{
-\dontrun{
-tr <- read.nextstrain.json(file)
+file <- system.file("extdata", "nextstrain.json", "minimal_v2.json",
+                    package = "treeio")
+tr <- treeio::read.nextstrain.json(file)
 migration_summary(tr, "region")
 migration_summary(tr, "region", as_matrix = TRUE)
-}
 }

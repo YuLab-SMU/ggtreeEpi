@@ -22,7 +22,8 @@ geom_migration(
 
 \item{mapping}{optional ggplot2 aesthetic mapping. The data has columns
 \code{.from} and \code{.to} which can be mapped, e.g. \code{aes(color = .from)}.
-Coordinates \code{x}, \code{xend}, \code{y}, \code{yend} are always supplied.}
+When \code{prob} is supplied, \code{.support} is also available. Coordinates
+\code{x}, \code{xend}, \code{y}, \code{yend} are always supplied.}
 
 \item{...}{additional arguments passed to \code{\link[ggplot2:geom_segment]{ggplot2::geom_segment()}} or
 \code{\link[ggplot2:geom_curve]{ggplot2::geom_curve()}}.}
@@ -59,9 +60,8 @@ The layer supports the rectangular, circular, fan and inward circular
 layouts.
 }
 \examples{
-\dontrun{
-tr <- read.nextstrain.json(file)
-p <- ggtree(tr)
-p + geom_migration("region")
-}
+file <- system.file("extdata", "nextstrain.json", "minimal_v2.json",
+                    package = "treeio")
+tr <- treeio::read.nextstrain.json(file)
+ggtree::ggtree(tr) + geom_migration("region")
 }

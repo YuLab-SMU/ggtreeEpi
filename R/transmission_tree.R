@@ -24,7 +24,7 @@
 #'                     infector = c(NA, "A", "B", "B"),
 #'                     time = c(0, 1, 2, 3))
 #' tr <- transmission_tree(cases)
-#' ggtree(tr) + geom_tippoint() + geom_nodelab()
+#' ggtree::ggtree(tr) + ggtree::geom_tippoint() + ggtree::geom_nodelab()
 transmission_tree <- function(x, case = "case", infector = "infector",
                               time = "time") {
     if (!is.data.frame(x)) {
@@ -100,12 +100,14 @@ transmission_tree <- function(x, case = "case", infector = "infector",
     internal_ids <- ids[!is_leaf]
     ## deterministic preorder of internal nodes, with root first
     pre <- character(0)
-    walk <- function(id) {
-        if (id %in% internal_ids) pre <<- c(pre, id)
+    stack <- root
+    while (length(stack)) {
+        id <- stack[length(stack)]
+        stack <- stack[-length(stack)]
+        if (id %in% internal_ids) pre <- c(pre, id)
         kids <- children[[id]]
-        if (length(kids)) for (k in kids) walk(k)
+        if (length(kids)) stack <- c(stack, rev(kids))
     }
-    walk(root)
     if (!is.null(times)) {
         ## validate non-decreasing time along edges
         for (i in seq_along(ids)) {

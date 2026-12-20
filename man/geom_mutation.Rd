@@ -28,9 +28,8 @@ The layer supports the rectangular, circular, fan and inward circular
 layouts.
 }
 \examples{
-\dontrun{
-tr <- read.nextstrain.json(file)
-ggtree(tr) + geom_mutation()
-ggtree(tr) + geom_mutation(gene = "HA")
-}
+file <- system.file("extdata", "nextstrain.json", "mutations_v2.json",
+                    package = "treeio")
+tr <- treeio::read.nextstrain.json(file)
+ggtree::ggtree(tr) + geom_mutation()
 }

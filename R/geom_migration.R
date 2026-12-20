@@ -11,7 +11,8 @@
 #' @param trait name of the column in the tree data with the discrete state.
 #' @param mapping optional ggplot2 aesthetic mapping. The data has columns
 #'   `.from` and `.to` which can be mapped, e.g. `aes(color = .from)`.
-#'   Coordinates `x`, `xend`, `y`, `yend` are always supplied.
+#'   When `prob` is supplied, `.support` is also available. Coordinates
+#'   `x`, `xend`, `y`, `yend` are always supplied.
 #' @param ... additional arguments passed to [ggplot2::geom_segment()] or
 #'   [ggplot2::geom_curve()].
 #' @param geom one of `"segment"` (default) or `"curve"`.
@@ -28,11 +29,10 @@
 #' @return a layer that can be added to a `ggtree` plot.
 #' @export
 #' @examples
-#' \dontrun{
-#' tr <- read.nextstrain.json(file)
-#' p <- ggtree(tr)
-#' p + geom_migration("region")
-#' }
+#' file <- system.file("extdata", "nextstrain.json", "minimal_v2.json",
+#'                     package = "treeio")
+#' tr <- treeio::read.nextstrain.json(file)
+#' ggtree::ggtree(tr) + geom_migration("region")
 geom_migration <- function(trait, mapping = NULL, ...,
                            geom = c("segment", "curve"), curvature = 0.2,
                            arrow = grid::arrow(length = grid::unit(0.15, "cm"),

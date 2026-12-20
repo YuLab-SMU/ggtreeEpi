@@ -63,9 +63,8 @@ membership is annotated on internal nodes as well as tips (e.g. Nextstrain
 node attributes).
 }
 \examples{
-\dontrun{
-p <- ggtree(tr, mrsd = mrsd, as.Date = TRUE)
-p + facet_clade_freq(clade = "clade_membership")
-p + facet_clade_freq(clade = "clade_membership", binwidth = "year")
-}
+tr <- ape::rtree(6)
+p <- ggtree::ggtree(tr)
+p$data$clade <- rep(c("A", "B"), length.out = nrow(p$data))
+p + facet_clade_freq(clade = "clade", binwidth = 0.5)
 }

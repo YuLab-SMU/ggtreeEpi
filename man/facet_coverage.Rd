@@ -44,11 +44,8 @@ external case count and draws the coverage in a panel that shares the x axis
 with the tree. Tip times and case times are binned with the same breaks.
 }
 \examples{
-\dontrun{
-p <- ggtree(tr, mrsd = mrsd, as.Date = TRUE)
-cases <- data.frame(date = seq(as.Date("2014-01-01"),
-                               as.Date("2016-12-01"), by = "month"),
-                    cases = 100)
-p + facet_coverage(cases, binwidth = "year")
-}
+tr <- ape::rtree(6)
+p <- ggtree::ggtree(tr)
+cases <- data.frame(time = c(0, 1, 2), cases = c(10, 20, 30))
+p + facet_coverage(cases, binwidth = 0.5)
 }

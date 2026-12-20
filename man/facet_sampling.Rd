@@ -29,8 +29,7 @@ Counts sampled tips in successive time bins and adds a bar panel that
 shares the x axis with the tree.
 }
 \examples{
-\dontrun{
-p <- ggtree(tr, mrsd = mrsd, as.Date = TRUE)
-p + facet_sampling(binwidth = "month")
-}
+tr <- ape::rtree(6)
+p <- ggtree::ggtree(tr)
+p + facet_sampling(binwidth = 0.5)
 }

@@ -18,12 +18,11 @@
 #' @return a layer that can be added to a `ggtree` plot with `+`.
 #' @export
 #' @examples
-#' \dontrun{
-#' tr <- read.nextstrain.json(file)
-#' p <- ggtree(tr, mrsd = mrsd, as.Date = TRUE)
-#' p + facet_mutation_freq(binwidth = "year")
-#' p + facet_mutation_freq(genes = "HA", sites = "HA:1")
-#' }
+#' file <- system.file("extdata", "nextstrain.json", "mutations_v2.json",
+#'                     package = "treeio")
+#' tr <- treeio::read.nextstrain.json(file)
+#' p <- ggtree::ggtree(tr)
+#' p + facet_mutation_freq(binwidth = 0.5)
 facet_mutation_freq <- function(genes = NULL, sites = NULL, time = NULL,
                                 binwidth = NULL,
                                 panel = "Mutation frequency", ...) {
@@ -134,11 +133,11 @@ ggplot_add.mutation_freq_layer <- function(object, plot, object_name, ...) {
 #' @return a layer that can be added to a `ggtree` plot with `+`.
 #' @export
 #' @examples
-#' \dontrun{
-#' tr <- read.nextstrain.json(file)
-#' p <- ggtree(tr, mrsd = mrsd, as.Date = TRUE)
-#' p + facet_entropy(binwidth = "year")
-#' }
+#' file <- system.file("extdata", "nextstrain.json", "mutations_v2.json",
+#'                     package = "treeio")
+#' tr <- treeio::read.nextstrain.json(file)
+#' p <- ggtree::ggtree(tr)
+#' p + facet_entropy(binwidth = 0.5)
 facet_entropy <- function(genes = NULL, sites = NULL, time = NULL,
                           binwidth = NULL, base = 2,
                           panel = "Entropy", ...) {

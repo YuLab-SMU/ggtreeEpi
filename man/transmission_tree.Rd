@@ -38,5 +38,5 @@ cases <- data.frame(case = c("A", "B", "C", "D"),
                     infector = c(NA, "A", "B", "B"),
                     time = c(0, 1, 2, 3))
 tr <- transmission_tree(cases)
-ggtree(tr) + geom_tippoint() + geom_nodelab()
+ggtree::ggtree(tr) + ggtree::geom_tippoint() + ggtree::geom_nodelab()
 }

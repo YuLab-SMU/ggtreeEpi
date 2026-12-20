@@ -42,9 +42,9 @@ Tip alleles are reconstructed from the \code{branch_attrs} column with
 \code{\link[treeio:mutation_states]{treeio::mutation_states()}}.
 }
 \examples{
-\dontrun{
-tr <- read.nextstrain.json(file)
-p <- ggtree(tr, mrsd = mrsd, as.Date = TRUE)
-p + facet_entropy(binwidth = "year")
-}
+file <- system.file("extdata", "nextstrain.json", "mutations_v2.json",
+                    package = "treeio")
+tr <- treeio::read.nextstrain.json(file)
+p <- ggtree::ggtree(tr)
+p + facet_entropy(binwidth = 0.5)
 }

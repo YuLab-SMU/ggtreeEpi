@@ -9,10 +9,9 @@
 #' @return a layer that can be added to a `ggtree` plot with `+`.
 #' @export
 #' @examples
-#' \dontrun{
-#' p <- ggtree(tr, mrsd = mrsd, as.Date = TRUE)
-#' p + facet_sampling(binwidth = "month")
-#' }
+#' tr <- ape::rtree(6)
+#' p <- ggtree::ggtree(tr)
+#' p + facet_sampling(binwidth = 0.5)
 facet_sampling <- function(time = NULL, binwidth = NULL,
                            panel = "Sampling", ...) {
     structure(list(time = time, binwidth = binwidth, panel = panel,

@@ -15,11 +15,10 @@
 #' @return a layer that can be added to a `ggtree` plot.
 #' @export
 #' @examples
-#' \dontrun{
-#' tr <- read.nextstrain.json(file)
-#' ggtree(tr) + geom_mutation()
-#' ggtree(tr) + geom_mutation(gene = "HA")
-#' }
+#' file <- system.file("extdata", "nextstrain.json", "mutations_v2.json",
+#'                     package = "treeio")
+#' tr <- treeio::read.nextstrain.json(file)
+#' ggtree::ggtree(tr) + geom_mutation()
 geom_mutation <- function(gene = NULL, sep = ", ", ...) {
     structure(list(gene = gene, sep = sep, params = list(...)),
               class = "mutation_layer")

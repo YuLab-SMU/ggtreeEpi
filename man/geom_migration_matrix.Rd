@@ -23,9 +23,9 @@ A \code{+}-addable ggplot2 tile layer for a migration summary. It can be added
 to an empty \code{ggplot()} or to another plot.
 }
 \examples{
-\dontrun{
-tr <- read.nextstrain.json(file)
+file <- system.file("extdata", "nextstrain.json", "minimal_v2.json",
+                    package = "treeio")
+tr <- treeio::read.nextstrain.json(file)
 ms <- migration_summary(tr, "region")
-ggplot() + geom_migration_matrix(ms)
-}
+ggplot2::ggplot() + geom_migration_matrix(ms)
 }

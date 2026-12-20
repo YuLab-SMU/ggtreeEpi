@@ -66,12 +66,10 @@ recorded on the returned plot so that \code{\link[=geom_tip_link]{geom_tip_link(
 points inside the map without repeating these arguments.
 }
 \examples{
-\dontrun{
-p <- ggtree(tr)
-p + inset_map(map, node = 1, width = 0.2, height = 0.2) + geom_tip_link()
-
-## place the map beside the tree instead of on a node
-p + inset_map(map, width = 0.3, height = 0.25,
-              position = "right", reserve = "right") + geom_tip_link()
-}
+tr <- ape::rtree(4)
+p <- ggtree::ggtree(tr)
+map <- ggplot2::ggplot(data.frame(x = 0:1, y = 0:1),
+                       ggplot2::aes(x = x, y = y)) +
+    ggplot2::geom_point()
+p + inset_map(map, width = 0.2, height = 0.2)
 }
