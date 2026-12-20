@@ -39,3 +39,42 @@ test_that("geom_hpd adds an sf polygon layer", {
     expect_s3_class(b, "ggplot_built")
     expect_equal(nrow(b$data[[1]]), 1)
 })
+
+test_that("transmission_tree handles multiple introductions", {
+    two <- data.frame(case = c("A", "B", "X", "Y"),
+                      infector = c(NA, "A", NA, "X"),
+                      time = c(0, 1, 0, 1))
+    expect_error(transmission_tree(two), "2 index case")
+
+    forest <- suppressWarnings(transmission_tree(two, multiple = "forest"))
+    expect_s3_class(forest, "multiPhylo")
+    expect_length(forest, 2)
+    expect_setequal(names(forest), c("A", "X"))
+    expect_equal(forest$A$tip.label, "B")
+
+    attached <- transmission_tree(two, multiple = "attach")
+    expect_s3_class(attached, "phylo")
+    expect_equal(attached$Nnode, 3)
+    expect_equal(attached$node.label[1], "")
+    expect_true(all(attached$edge.length[attached$edge[, 1] ==
+                                        min(attached$edge[, 1])] == 0))
+    expect_equal(sort(attached$tip.label), c("B", "Y"))
+    expect_s3_class(ggplot2::ggplot_build(
+        ggtree(attached) + geom_tippoint()), "ggplot_built")
+
+    ## an introduction with one terminal case warns for forest mode
+    one <- data.frame(case = c("A", "B", "X"), infector = c(NA, "A", NA),
+                      time = c(0, 1, 0))
+    expect_warning(transmission_tree(one, multiple = "forest"),
+                   "single terminal case")
+    ## but attaching gives a usable tree
+    expect_s3_class(transmission_tree(one, multiple = "attach"), "phylo")
+
+    ## non-degenerate forest is plottable
+    many <- data.frame(case = c("A", "B", "C", "X", "Y", "Z"),
+                       infector = c(NA, "A", "A", NA, "X", "X"),
+                       time = c(0, 1, 1, 0, 1, 1))
+    f2 <- transmission_tree(many, multiple = "forest")
+    expect_s3_class(ggplot2::ggplot_build(
+        ggtree(f2) + geom_tippoint()), "ggplot_built")
+})

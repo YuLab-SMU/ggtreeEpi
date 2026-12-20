@@ -40,7 +40,9 @@ The layers fall into four groups.
 `ggtree::facet_plot(align = "x")`:
 
 * `facet_clade_freq()` plots clade proportions per time bin, optionally as
-  smoothed logistic trajectories with a confidence ribbon;
+  smoothed trajectories with a confidence ribbon; the default
+  `smooth_model = "compositional"` fits a multinomial logit so the clade
+  proportions sum to one at every time point;
 * `facet_sampling()` plots sampled tips per time bin;
 * `facet_epi_curve()` plots a case-count epidemic curve, counting line-list
   rows when `y` is not mapped;
@@ -74,7 +76,9 @@ The layers fall into four groups.
 * `snp_clusters()` assigns SNP-distance clusters and `geom_cluster()`
   highlights their MRCA clades;
 * `transmission_tree()` converts case/infector/time data into a transmission
-  tree that can be plotted with `ggtree()`.
+  tree that can be plotted with `ggtree()`; `multiple = "attach"` joins
+  several introductions under an artificial root and
+  `multiple = "forest"` returns one tree per introduction.
 
 # Quick start
 

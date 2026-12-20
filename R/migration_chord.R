@@ -11,6 +11,9 @@
 #' @param palette optional named character vector of colours for the states.
 #' @param alpha ribbon transparency.
 #' @param label logical; draw state labels around the circle.
+#' Transitions that start and end in the same state carry no chord and are
+#' dropped with a warning; at least two distinct states are required.
+#'
 #' @param ... additional arguments passed to the ribbon
 #'   \code{ggplot2::geom_polygon()}.
 #' @return a list of ggplot2 layers.
@@ -34,9 +37,24 @@ geom_migration_chord <- function(data, palette = NULL, alpha = 0.6,
     }
     data$from <- as.character(data$from)
     data$to <- as.character(data$to)
+    ## a self-loop has no chord: both ends sit at the same angle
+    self_loop <- data$from == data$to
+    if (any(self_loop)) {
+        warning(sum(self_loop), " transition(s) that start and end in the ",
+                "same state cannot be drawn as chords and were dropped",
+                call. = FALSE)
+        data <- data[!self_loop, , drop = FALSE]
+    }
+    if (!nrow(data)) {
+        stop("no transitions between different states to draw; ",
+             "transition_summary() only counts branches on which the state ",
+             "changes, so within-state transmission is not a transition",
+             call. = FALSE)
+    }
     states <- sort(unique(c(data$from, data$to)))
     if (length(states) < 2) {
-        stop("at least two states are needed for a chord diagram", call. = FALSE)
+        stop("a chord diagram needs at least two states, but the data ",
+             "contain only ", states, call. = FALSE)
     }
     out <- tapply(data$count, data$from, sum)
     inn <- tapply(data$count, data$to, sum)

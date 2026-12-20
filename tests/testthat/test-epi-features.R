@@ -129,3 +129,45 @@ test_that("transmission_tree rejects a single case", {
         transmission_tree(data.frame(case = "A", infector = NA, time = 0)),
         "at least two cases")
 })
+
+test_that("geom_migration_chord handles self-loops and a single state", {
+    ## self-loops are dropped with a warning, remaining chords are kept
+    mixed <- data.frame(from = c("A", "A", "B"), to = c("A", "B", "A"),
+                        count = c(3, 2, 1))
+    expect_warning(layers <- geom_migration_chord(mixed), "same state")
+    expect_type(layers, "list")
+    q <- ggplot2::ggplot() + layers
+    expect_s3_class(ggplot2::ggplot_build(q), "ggplot_built")
+
+    ## only self-loops: clear error explaining why nothing can be drawn
+    only_self <- data.frame(from = "A", to = "A", count = 2)
+    expect_error(suppressWarnings(geom_migration_chord(only_self)),
+                 "no transitions between different states")
+})
+
+test_that("facet_clade_freq smooth models behave as documented", {
+    set.seed(42)
+    tr <- ape::rtree(40)
+    tr$edge.length <- tr$edge.length * 2
+    p <- ggtree::ggtree(tr, mrsd = as.Date("2020-01-01"), as.Date = TRUE)
+    md <- data.frame(label = tr$tip.label,
+                     clade = sample(c("A", "B", "C"), 40, TRUE,
+                                    prob = c(.5, .3, .2)))
+    p <- ggtree::`%<+%`(p, md)
+
+    q <- p + facet_clade_freq("clade", binwidth = "quarter", smooth = TRUE)
+    d <- q$layers[[length(q$layers)]]$data
+    ## compositional: proportions sum to one at every fitted time point
+    sums <- tapply(d$.fit, as.character(d$.x), sum)
+    expect_true(all(abs(sums - 1) < 1e-8))
+    expect_true(all(d$.lower <= d$.fit + 1e-9))
+    expect_true(all(d$.fit <= d$.upper + 1e-9))
+    expect_true(all(d$.lower >= 0 & d$.upper <= 1))
+
+    ## independent model is still available
+    q2 <- p + facet_clade_freq("clade", binwidth = "quarter", smooth = TRUE,
+                               smooth_model = "independent")
+    d2 <- q2$layers[[length(q2$layers)]]$data
+    sums2 <- tapply(d2$.fit, as.character(d2$.x), sum)
+    expect_false(isTRUE(all.equal(unname(sums2), rep(1, length(sums2)))))
+})

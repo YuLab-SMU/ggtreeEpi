@@ -1,4 +1,8 @@
-# ggtreeEpi 0.0.1.013
+# ggtreeEpi 0.0.1.014
+
++ `facet_clade_freq(smooth = TRUE)` now fits a multinomial logit by default (`smooth_model = "compositional"`), so the fitted clade proportions sum to one at every time point; `smooth_model = "independent"` keeps the previous per-clade fits (2026-12-20, Sun)
++ `transmission_tree()` gains `multiple = "attach"` and `"forest"` so data with more than one index case can be handled: attach joins the introductions under an artificial root, forest returns one tree per introduction (2026-12-20, Sun)
++ `geom_migration_chord()` drops self-loop transitions with a warning and reports a clearer error when no chord can be drawn (2026-12-20, Sun)
 
 + `facet_epi_curve()` now counts line-list rows per time bin when `y` is not mapped, so a case-level table (one row per case) can be used directly (2026-12-20, Sun)
 + `facet_coverage()` rejects negative case counts and `snp_clusters()` rejects asymmetric or non-zero-diagonal distance matrices and negative distances, instead of returning silently wrong results (2026-12-20, Sun)

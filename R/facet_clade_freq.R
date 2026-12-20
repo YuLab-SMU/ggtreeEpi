@@ -20,10 +20,17 @@
 #'   numeric (decimal-year) time vector a number in years; default `0.25`.
 #' @param normalize logical; stack bars to proportions (default `TRUE`) or
 #'   plot raw counts. Ignored when `smooth = TRUE`.
-#' @param smooth logical; when `TRUE`, fit a binomial logistic regression for
-#'   each clade over time (a natural spline with `df` degrees of freedom) and
-#'   draw smoothed proportion trajectories with an approximate confidence
-#'   ribbon instead of stacked bars.
+#' @param smooth logical; when `TRUE`, fit a logistic regression for each clade
+#'   over time (a natural spline with `df` degrees of freedom) and draw smoothed
+#'   proportion trajectories with an approximate confidence ribbon instead of
+#'   stacked bars.
+#' @param smooth_model how clades are modelled when `smooth = TRUE`.
+#'   `"compositional"` (default) fits a multinomial logit through `K - 1`
+#'   binomial contrasts against a reference clade, so the fitted proportions of
+#'   all clades sum to one at every time point, which is the model implied by
+#'   compositional clade frequencies. `"independent"` fits each clade on its own
+#'   against all other clades; the marginal curves then need not sum to one, but
+#'   each curve describes that clade's own trend.
 #' @param level confidence level of the ribbon when `smooth = TRUE`.
 #' @param df degrees of freedom of the natural spline when `smooth = TRUE`.
 #'   `NULL` uses `min(2, number of bins - 1)`; `df = 1` gives a logistic
@@ -40,10 +47,13 @@
 #' p + facet_clade_freq(clade = "clade", binwidth = 0.5)
 facet_clade_freq <- function(clade, time = NULL, binwidth = NULL,
                              normalize = TRUE, smooth = FALSE, level = 0.95,
-                             df = NULL, panel = "Clade frequency", ...) {
+                             df = NULL,
+                             smooth_model = c("compositional", "independent"),
+                             panel = "Clade frequency", ...) {
+    smooth_model <- match.arg(smooth_model)
     structure(list(clade = clade, time = time, binwidth = binwidth,
                    normalize = normalize, smooth = smooth, level = level,
-                   df = df, panel = panel,
+                   df = df, smooth_model = smooth_model, panel = panel,
                    params = list(...)), class = "clade_freq_layer")
 }
 
@@ -104,37 +114,105 @@ ggplot_add.clade_freq_layer <- function(object, plot, object_name, ...) {
         bin_num <- as.numeric(grid$bin)
         xgrid <- seq(min(bin_num), max(bin_num), length.out = 100)
         z <- stats::qnorm(1 - (1 - object$level) / 2)
-        predictions <- list()
-        for (cl in clades) {
-            sub <- grid[grid$clade == cl, , drop = FALSE]
-            fit_data <- data.frame(success = sub$count,
-                                   failure = sub$total - sub$count,
-                                   x = as.numeric(sub$bin))
-            form <- if (ndf == 1L) {
+        xx <- if (inherits(counts$bin, "Date")) {
+            as.Date(xgrid, origin = "1970-01-01")
+        } else {
+            xgrid
+        }
+        fit_form <- function() {
+            if (ndf == 1L) {
                 cbind(success, failure) ~ x
             } else {
                 cbind(success, failure) ~ splines::ns(x, df = ndf)
             }
-            fit <- tryCatch(stats::glm(form, data = fit_data,
-                                       family = stats::binomial()),
-                            error = function(e) NULL)
-            if (is.null(fit)) next
-            pr <- tryCatch(stats::predict(fit, newdata = data.frame(x = xgrid),
-                                          type = "link", se.fit = TRUE),
-                           error = function(e) NULL)
-            if (is.null(pr)) next
-            xx <- if (inherits(counts$bin, "Date")) {
-                as.Date(xgrid, origin = "1970-01-01")
-            } else {
-                xgrid
+        }
+        fit_one <- function(success, failure, x) {
+            fit_data <- data.frame(success = success, failure = failure,
+                                   x = x)
+            ## glm warns about non-integer successes and fitted 0/1
+            ## probabilities on small bins; those fits are still usable, so
+            ## muffle the warnings instead of discarding the model
+            fit <- tryCatch(
+                suppressWarnings(
+                    stats::glm(fit_form(), data = fit_data,
+                               family = stats::binomial())),
+                error = function(e) NULL)
+            if (is.null(fit)) return(NULL)
+            tryCatch(stats::predict(fit, newdata = data.frame(x = xgrid),
+                                    type = "link", se.fit = TRUE),
+                     error = function(e) NULL)
+        }
+
+        if (identical(object$smooth_model, "compositional")) {
+            ## multinomial logit via K - 1 binomial contrasts against a
+            ## reference clade; normalising by softmax keeps the proportions
+            ## summing to one at every time point
+            totals_by_clade <- tapply(grid$count, grid$clade, sum)
+            ref <- names(totals_by_clade)[which.max(totals_by_clade)]
+            eta <- list()
+            eta[[ref]] <- list(fit = rep(0, length(xgrid)),
+                               se = rep(0, length(xgrid)))
+            for (cl in setdiff(clades, ref)) {
+                sub <- grid[grid$clade %in% c(cl, ref), , drop = FALSE]
+                wide <- merge(
+                    sub[sub$clade == cl, c("bin", "count")],
+                    sub[sub$clade == ref, c("bin", "count")],
+                    by = "bin", suffixes = c(".cl", ".ref"))
+                if (!nrow(wide) || sum(wide$count.cl) == 0L) next
+                pr <- fit_one(wide$count.cl, wide$count.ref,
+                              as.numeric(wide$bin))
+                if (is.null(pr)) next
+                eta[[cl]] <- list(fit = as.numeric(pr$fit),
+                                  se = as.numeric(pr$se.fit))
             }
-            predictions[[length(predictions) + 1L]] <- data.frame(
-                .x = xx,
-                .fit = stats::plogis(pr$fit),
-                .lower = stats::plogis(pr$fit - z * pr$se.fit),
-                .upper = stats::plogis(pr$fit + z * pr$se.fit),
-                .clade = factor(cl, levels = clades)
-            )
+            if (length(eta) < 2L) {
+                stop("could not fit smoothed clade frequencies",
+                     call. = FALSE)
+            }
+            fitted_clades <- names(eta)
+            dropped <- setdiff(clades, fitted_clades)
+            if (length(dropped)) {
+                warning("could not fit a trajectory for clade(s) ",
+                        paste(dropped, collapse = ", "),
+                        "; they are omitted from the panel", call. = FALSE)
+            }
+            ## softmax denominator: the reference contributes exp(0) = 1
+            exp_all <- lapply(eta, function(z) exp(z$fit))
+            denom <- 1 + Reduce(`+`, exp_all[setdiff(fitted_clades, ref)])
+            predictions <- list()
+            for (cl in fitted_clades) {
+                num <- exp_all[[cl]]
+                se <- eta[[cl]]$se
+                ## sum of the other clades' weights; p = 1 / (1 + rest/num)
+                ## keeps the arithmetic stable when the linear predictor is
+                ## large, where num/(denom...) would give Inf/Inf
+                rest <- denom - num
+                ## vary this clade's linear predictor only, holding the rest
+                lo_num <- exp(eta[[cl]]$fit - z * se)
+                hi_num <- exp(eta[[cl]]$fit + z * se)
+                predictions[[length(predictions) + 1L]] <- data.frame(
+                    .x = xx,
+                    .fit = 1 / (1 + rest / num),
+                    .lower = 1 / (1 + rest / lo_num),
+                    .upper = 1 / (1 + rest / hi_num),
+                    clade = factor(cl, levels = clades)
+                )
+            }
+        } else {
+            predictions <- list()
+            for (cl in clades) {
+                sub <- grid[grid$clade == cl, , drop = FALSE]
+                pr <- fit_one(sub$count, sub$total - sub$count,
+                              as.numeric(sub$bin))
+                if (is.null(pr)) next
+                predictions[[length(predictions) + 1L]] <- data.frame(
+                    .x = xx,
+                    .fit = stats::plogis(pr$fit),
+                    .lower = stats::plogis(pr$fit - z * pr$se.fit),
+                    .upper = stats::plogis(pr$fit + z * pr$se.fit),
+                    clade = factor(cl, levels = clades)
+                )
+            }
         }
         if (!length(predictions)) {
             stop("could not fit smoothed clade frequencies", call. = FALSE)
@@ -149,14 +227,14 @@ ggplot_add.clade_freq_layer <- function(object, plot, object_name, ...) {
                             mapping = ggplot2::aes(x = .data$.x,
                                                    ymin = .data$.lower,
                                                    ymax = .data$.upper,
-                                                   fill = .data$.clade),
+                                                   fill = .data$clade),
                             align = "x", alpha = 0.2, inherit.aes = FALSE)))
         return(do.call(ggtree::facet_plot,
                        c(list(p = p, panel = object$panel, data = pred,
                               geom = ggplot2::geom_line,
                               mapping = ggplot2::aes(x = .data$.x,
                                                      y = .data$.fit,
-                                                     colour = .data$.clade),
+                                                     colour = .data$clade),
                               align = "x"), line_args)))
     }
 

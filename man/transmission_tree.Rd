@@ -4,7 +4,14 @@
 \alias{transmission_tree}
 \title{Build a transmission tree from case and infector data}
 \usage{
-transmission_tree(x, case = "case", infector = "infector", time = "time")
+transmission_tree(
+  x,
+  case = "case",
+  infector = "infector",
+  time = "time",
+  multiple = c("error", "attach", "forest"),
+  root_label = ""
+)
 }
 \arguments{
 \item{x}{a data frame with one row per case.}
@@ -12,14 +19,26 @@ transmission_tree(x, case = "case", infector = "infector", time = "time")
 \item{case}{name of the case ID column.}
 
 \item{infector}{name of the infector ID column. Missing, empty, self or
-unknown infectors mark the root; exactly one root is required.}
+unknown infectors mark an index case.}
 
 \item{time}{name of the numeric time column, or \code{NULL} to use unit branch
 lengths. Times should not decrease from infector to infectee.}
+
+\item{multiple}{what to do when the data contain more than one index case.
+\code{"error"} (default) stops with an error, \code{"attach"} adds an artificial
+root above the index cases and returns a single tree, and \code{"forest"}
+returns a \code{multiPhylo} list with one tree per introduction. An
+introduction with a single terminal case yields a one-tip tree, which
+\code{ggtree()} cannot draw; a warning is issued in that case.}
+
+\item{root_label}{node label of the artificial root when
+\code{multiple = "attach"}. Defaults to an empty label.}
 }
 \value{
-a \code{phylo} object with terminal cases as tips and transmitting cases
-as internal nodes.
+a \code{phylo} object, or a \code{multiPhylo} list when
+\code{multiple = "forest"}. Terminal cases are tips and transmitting cases are
+internal nodes; the artificial root added by \code{multiple = "attach"} has
+zero-length branches to the index cases.
 }
 \description{
 Converts a case table with infector and, optionally, infection/sampling
@@ -32,6 +51,12 @@ branch lengths equal the time difference between infector and infectee.
 This is a generic converter: results from \code{outbreaker2}, \code{TransPhylo} and
 similar tools can be reshaped to columns \code{case}, \code{infector} and \code{time} before
 calling it.
+
+A \code{phylo} tree has a single root, so data with more than one index case
+(more than one independent introduction) need a decision, controlled by
+\code{multiple}. Real outbreak datasets often contain several introductions, in
+which case \code{multiple = "forest"} keeps them apart and
+\code{multiple = "attach"} joins them under an artificial root.
 }
 \examples{
 cases <- data.frame(case = c("A", "B", "C", "D"),
@@ -39,4 +64,12 @@ cases <- data.frame(case = c("A", "B", "C", "D"),
                     time = c(0, 1, 2, 3))
 tr <- transmission_tree(cases)
 ggtree::ggtree(tr) + ggtree::geom_tippoint() + ggtree::geom_nodelab()
+
+## two independent introductions
+two <- data.frame(case = c("A", "B", "X", "Y"),
+                  infector = c(NA, "A", NA, "X"),
+                  time = c(0, 1, 0, 1))
+forest <- transmission_tree(two, multiple = "forest")
+length(forest)
+transmission_tree(two, multiple = "attach")
 }

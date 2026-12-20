@@ -14,7 +14,9 @@ geom_migration_chord(data, palette = NULL, alpha = 0.6, label = TRUE, ...)
 
 \item{alpha}{ribbon transparency.}
 
-\item{label}{logical; draw state labels around the circle.}
+\item{label}{logical; draw state labels around the circle.
+Transitions that start and end in the same state carry no chord and are
+dropped with a warning; at least two distinct states are required.}
 
 \item{...}{additional arguments passed to the ribbon
 \code{ggplot2::geom_polygon()}.}
