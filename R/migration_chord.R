@@ -32,14 +32,18 @@ geom_migration_chord <- function(data, palette = NULL, alpha = 0.6,
     if (!nrow(data)) {
         stop("no non-zero transitions to draw", call. = FALSE)
     }
-    states <- sort(unique(c(as.character(data$from), as.character(data$to))))
+    data$from <- as.character(data$from)
+    data$to <- as.character(data$to)
+    states <- sort(unique(c(data$from, data$to)))
     if (length(states) < 2) {
         stop("at least two states are needed for a chord diagram", call. = FALSE)
     }
-    out <- tapply(data$count, as.character(data$from), sum)
-    inn <- tapply(data$count, as.character(data$to), sum)
-    total <- pmax(ifelse(is.na(out[states]), 0, out[states]),
-                  ifelse(is.na(inn[states]), 0, inn[states]))
+    out <- tapply(data$count, data$from, sum)
+    inn <- tapply(data$count, data$to, sum)
+    outv <- as.numeric(out[states]); outv[is.na(outv)] <- 0
+    innv <- as.numeric(inn[states]); innv[is.na(innv)] <- 0
+    total <- outv + innv
+    names(total) <- states
     if (sum(total) <= 0) {
         stop("total transition count is zero", call. = FALSE)
     }
@@ -47,7 +51,6 @@ geom_migration_chord <- function(data, palette = NULL, alpha = 0.6,
         palette <- grDevices::hcl.colors(length(states), "Dark 3")
         names(palette) <- states
     }
-    palette <- palette[states]
 
     ## angular ranges, with a small gap between arcs
     gap <- 0.06
@@ -67,9 +70,36 @@ geom_migration_chord <- function(data, palette = NULL, alpha = 0.6,
     chord_point <- function(angle, r = 1) {
         data.frame(x = r * cos(angle), y = r * sin(angle))
     }
+
+    r_in <- 0.94
+    ## allocate one arc segment per transition end, so that incoming and
+    ## outgoing ribbons never overlap on the arc
+    ends_df <- rbind(
+        data.frame(k = seq_len(nrow(data)), state = data$from,
+                   count = data$count, role = "from",
+                   stringsAsFactors = FALSE),
+        data.frame(k = seq_len(nrow(data)), state = data$to,
+                   count = data$count, role = "to",
+                   stringsAsFactors = FALSE))
+    ends_df$angle_mid <- NA_real_
+    ends_df$half_angle <- NA_real_
+    for (s in states) {
+        idx <- which(ends_df$state == s)
+        idx <- idx[order(ends_df$role[idx], ends_df$k[idx])]
+        cum <- 0
+        for (j in idx) {
+            w <- ends_df$count[j]
+            a0 <- starts[s] + (cum / total[s]) * (ends[s] - starts[s])
+            a1 <- starts[s] + ((cum + w) / total[s]) * (ends[s] - starts[s])
+            ends_df$angle_mid[j] <- (a0 + a1) / 2
+            ends_df$half_angle[j] <- (a1 - a0) / 2
+            cum <- cum + w
+        }
+    }
+
     arc_data <- do.call(rbind, lapply(seq_len(n), function(i) {
-        a <- seq(starts[i], ends[i], length.out = 60)
-        inner <- chord_point(a, 0.94)
+        a <- seq(starts[i], ends[i], length.out = 80)
+        inner <- chord_point(a, r_in)
         outer <- chord_point(rev(a), 1)
         df <- rbind(inner, outer)
         df$state <- states[i]
@@ -77,45 +107,48 @@ geom_migration_chord <- function(data, palette = NULL, alpha = 0.6,
         df
     }))
 
-    ## ribbon polygons: quadratic Bezier via the centre, with width
-    ## proportional to the count at each end
-    max_count <- max(data$count)
+    ## ribbon polygons bounded by two quadratic Bezier curves; each boundary
+    ## starts and ends on the inner arc radius so it meets the arc cleanly
     ribbons <- vector("list", nrow(data))
     for (k in seq_len(nrow(data))) {
-        from <- as.character(data$from[k])
-        to <- as.character(data$to[k])
+        from <- data$from[k]
+        to <- data$to[k]
         cnt <- data$count[k]
-        ## position within the source arc, ordered by count
-        from_rows <- which(as.character(data$from) == from)
-        from_rows <- from_rows[order(data$count[from_rows])]
-        off <- sum(data$count[from_rows][seq_len(which(from_rows == k))]) /
-            max(total[from], 1)
-        src_a <- starts[from] + off * (ends[from] - starts[from])
-        to_rows <- which(as.character(data$to) == to)
-        to_rows <- to_rows[order(data$count[to_rows])]
-        off2 <- sum(data$count[to_rows][seq_len(which(to_rows == k))]) /
-            max(total[to], 1)
-        tgt_a <- starts[to] + off2 * (ends[to] - starts[to])
-
-        t <- seq(0, 1, length.out = 60)
-        p0 <- chord_point(src_a)
-        p2 <- chord_point(tgt_a)
-        cx <- (1 - t)^2 * p0$x + t^2 * p2$x
-        cy <- (1 - t)^2 * p0$y + t^2 * p2$y
-        dx <- 2 * t * p2$x - 2 * (1 - t) * p0$x
-        dy <- 2 * t * p2$y - 2 * (1 - t) * p0$y
-        len <- sqrt(dx^2 + dy^2)
-        len[len == 0] <- 1
-        nx <- -dy / len
-        ny <- dx / len
-        half_src <- (cnt / max(total[from], 1)) *
-            (ends[from] - starts[from]) / 2
-        half_tgt <- (cnt / max(total[to], 1)) *
-            (ends[to] - starts[to]) / 2
-        half <- (1 - t) * half_src + t * half_tgt
-        upper <- data.frame(x = cx + nx * half, y = cy + ny * half)
-        lower <- data.frame(x = cx - nx * half, y = cy - ny * half)
-        df <- rbind(upper, lower[rev(seq_len(nrow(lower))), , drop = FALSE])
+        src <- ends_df[ends_df$k == k & ends_df$role == "from", , drop = FALSE]
+        tgt <- ends_df[ends_df$k == k & ends_df$role == "to", , drop = FALSE]
+        if (!nrow(src) || !nrow(tgt)) next
+        t <- seq(0, 1, length.out = 80)
+        r_ctrl <- 0.35 * r_in
+        make_boundary <- function(sign) {
+            a0 <- src$angle_mid + sign * src$half_angle
+            a1 <- tgt$angle_mid - sign * tgt$half_angle
+            p0 <- chord_point(a0, r_in)
+            p1 <- chord_point(a0, r_ctrl)
+            p2 <- chord_point(a1, r_ctrl)
+            p3 <- chord_point(a1, r_in)
+            data.frame(
+                x = (1 - t)^3 * p0$x + 3 * (1 - t)^2 * t * p1$x +
+                    3 * (1 - t) * t^2 * p2$x + t^3 * p3$x,
+                y = (1 - t)^3 * p0$y + 3 * (1 - t)^2 * t * p1$y +
+                    3 * (1 - t) * t^2 * p2$y + t^3 * p3$y)
+        }
+        ## boundary 1: src(mid + half) -> tgt(mid - half)
+        ## boundary 2: src(mid - half) -> tgt(mid + half)
+        upper <- make_boundary(1)
+        lower <- make_boundary(-1)
+        arc_pts <- function(mid, half, n = 30) {
+            a <- seq(mid - half, mid + half, length.out = n)
+            chord_point(a, r_in)
+        }
+        tgt_arc <- arc_pts(tgt$angle_mid, tgt$half_angle)
+        src_arc <- arc_pts(src$angle_mid, src$half_angle)
+        parts <- list(
+            upper,
+            tgt_arc,
+            lower[rev(seq_len(nrow(lower))), , drop = FALSE],
+            src_arc
+        )
+        df <- do.call(rbind, parts)
         df$group <- paste0("ribbon_", k)
         df$from <- from
         df$to <- to
@@ -126,7 +159,7 @@ geom_migration_chord <- function(data, palette = NULL, alpha = 0.6,
 
     label_data <- do.call(rbind, lapply(seq_len(n), function(i) {
         ang <- (starts[i] + ends[i]) / 2
-        df <- chord_point(ang, 1.05)
+        df <- chord_point(ang, 1.04)
         df$state <- states[i]
         df$hjust <- if (cos(ang) >= 0) 0 else 1
         df$vjust <- if (sin(ang) >= 0) 0 else 1
@@ -145,7 +178,11 @@ geom_migration_chord <- function(data, palette = NULL, alpha = 0.6,
         mapping = ggplot2::aes(x = .data$x, y = .data$y,
                                group = .data$group, fill = .data$state),
         colour = "grey30", linewidth = 0.2, inherit.aes = FALSE)
-    layers <- list(arc_layer, ribbon_layer)
+    layers <- list(ribbon_layer, arc_layer)
+    if (!is.null(palette)) {
+        layers[[length(layers) + 1L]] <- ggplot2::scale_fill_manual(
+            values = palette, name = "state")
+    }
     if (isTRUE(label)) {
         layers[[length(layers) + 1L]] <- ggplot2::geom_text(
             data = label_data,

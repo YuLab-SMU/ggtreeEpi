@@ -1,5 +1,6 @@
-# ggtreeEpi 0.0.1.011
+# ggtreeEpi 0.0.1.012
 
++ `geom_migration_chord()` now allocates arc segments by total in+out flow, places ribbon endpoints on the inner arc radius, and uses non-crossing cubic Bezier boundaries so ribbon edges align with the arc bands (2026-12-20, Sun)
 + `geom_migration_chord()` and `geom_migration_flowmap()` draw chord diagrams and flow maps from transition summaries; `facet_importation()` counts state transitions into a region per time bin (2026-12-20, Sun)
 + `facet_epi_curve()` aligns an epidemic curve (case counts, optionally stacked by status) with the tree x axis (2026-12-20, Sun)
 + `snp_clusters()` assigns SNP-distance clusters and `geom_cluster()` highlights cluster MRCA clades (2026-12-20, Sun)
