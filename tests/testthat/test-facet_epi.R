@@ -393,3 +393,31 @@ test_that("mutation layers can share a base plot without scale conflicts", {
     q2 <- p + facet_entropy(binwidth = 0.5)
     expect_s3_class(ggplotGrob(q2), "gtable")
 })
+
+test_that("facet_coverage computes sampled tips over case counts", {
+    tr <- ape::read.tree(text = "((a:1,b:1):1,(c:1,d:1):1);")
+    p <- ggtree(tr)
+    cases <- data.frame(date = 2, cases = 4)
+    q <- p + facet_coverage(cases)
+    b <- ggplot_build(q)
+    expect_length(b$layout$panel_params, 2)
+    ld <- q$layers[[length(q$layers)]]$data
+    expect_equal(ld$sampled, 4)
+    expect_equal(ld$coverage, 1)
+    expect_equal(levels(q$data$.panel)[2], "Sequencing coverage")
+})
+
+test_that("facet_coverage handles Date axes and auto-detects columns", {
+    tr <- ape::read.tree(text = "((a:1,b:2):1,(c:1,d:0.5):1);")
+    p <- ggtree(tr, mrsd = as.Date("2020-01-01"), as.Date = TRUE)
+    dates <- seq(as.Date("2016-01-01"), as.Date("2019-12-31"), by = "year")
+    cases <- data.frame(date = dates, cases = c(1, 10, 20, 40))
+    q <- p + facet_coverage(cases, binwidth = "year")
+    b <- ggplot_build(q)
+    expect_length(b$layout$panel_params, 2)
+    ld <- q$layers[[length(q$layers)]]$data
+    expect_true(all(c("sampled", "cases", "coverage") %in% names(ld)))
+    expect_true(all(ld$coverage >= 0))
+    expect_error(p + facet_coverage(data.frame(date = dates, value = letters[1:4])),
+                 "numeric")
+})

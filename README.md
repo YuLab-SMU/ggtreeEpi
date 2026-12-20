@@ -65,6 +65,9 @@ mug <- read.treetime.mugration(dir)
 - `facet_mutation_freq()` and `facet_entropy()` plot allele frequencies and
   site entropy over time in panels sharing the tree x axis; they use
   `treeio::mutation_states()` to reconstruct tip alleles from `branch_attrs`.
+- `facet_coverage()` plots the proportion of sampled tips relative to external
+  case counts over time; `facet_timeseries()` accepts case counts, Rt, growth
+  rate and skyline/effective population size data provided as data frames.
 - `inset_map()` places a geographic map (`sf`, a coordinate data frame or a
   ggplot) at a tree node, at a panel position, or beside the tree using
   `reserve = "left"/"right"`. It records the inset geometry on the plot, so

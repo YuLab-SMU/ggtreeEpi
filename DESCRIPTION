@@ -1,6 +1,6 @@
 Package: ggtreeEpi
 Title: Visualize Temporal, Geographic and Epidemiological Data on Phylogenies
-Version: 0.0.1.005
+Version: 0.0.1.006
 Authors@R: c(
     person(given = "Guangchuang", family = "Yu",
            email = "guangchuangyu@gmail.com",

@@ -134,3 +134,42 @@ tails <- function(x) x[length(x)]
     }
     layout
 }
+
+## bin values using precomputed breaks from .bin_time()
+.bin_using_breaks <- function(x, breaks) {
+    idx <- as.integer(cut(x, breaks = breaks, right = FALSE,
+                          include.lowest = TRUE))
+    mids_num <- (as.numeric(breaks[-length(breaks)]) +
+                 as.numeric(breaks[-1])) / 2
+    if (inherits(breaks, "Date") || inherits(breaks, "POSIXt")) {
+        mids <- as.Date(mids_num, origin = "1970-01-01")
+    } else {
+        mids <- mids_num
+    }
+    mids[idx]
+}
+
+## coerce an external time vector to the same class/scale as the tree time
+.as_time_like <- function(x, template) {
+    if (inherits(template, "Date")) {
+        if (inherits(x, "Date")) return(x)
+        if (inherits(x, "POSIXt")) return(as.Date(x))
+        d <- suppressWarnings(tryCatch(as.Date(x), error = function(e) NULL))
+        if (is.null(d) || anyNA(d[!is.na(x)])) {
+            stop("case times could not be converted to Date", call. = FALSE)
+        }
+        return(d)
+    }
+    if (is.numeric(template)) {
+        if (inherits(x, "Date") || inherits(x, "POSIXt")) {
+            stop("case times should be numeric to match the tree time scale",
+                 call. = FALSE)
+        }
+        num <- suppressWarnings(as.numeric(x))
+        if (anyNA(num[!is.na(x)])) {
+            stop("case times could not be converted to numeric", call. = FALSE)
+        }
+        return(num)
+    }
+    stop("unsupported tree time scale", call. = FALSE)
+}

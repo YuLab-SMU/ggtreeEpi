@@ -1,5 +1,6 @@
-# ggtreeEpi 0.0.1.005
+# ggtreeEpi 0.0.1.006
 
++ `facet_coverage()` plots the number of sampled tips divided by external case counts over time in a panel sharing the tree x axis, with tip and case times binned using the same breaks (2026-12-20, Sun)
 + `facet_mutation_freq()` plots allele frequencies over time and `facet_entropy()` plots site entropy over time, both derived from the `branch_attrs` mutations of a Nextstrain JSON tree via `treeio::mutation_states()` (2026-12-20, Sun)
 + `facet_clade_freq(smooth = TRUE)` fits a binomial logistic regression (natural spline, controlled by `df`) for each clade and draws smoothed trajectories with an approximate confidence ribbon (`level`) (2026-12-20, Sun)
 + `geom_mutation()` labels branch mutations from the `branch_attrs` column produced by `treeio::read.nextstrain.json()` (2026-12-20, Sun)
