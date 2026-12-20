@@ -1,5 +1,7 @@
-# ggtreeEpi 0.0.1.007
+# ggtreeEpi 0.0.1.008
 
++ `geom_hpd()` adds `sf` HPD polygons (for example seraphim continuous phylogeography results) to a map plot (2026-12-20, Sun)
++ `transmission_tree()` converts case/infector/time data (for example reshaped outbreaker2 or TransPhylo output) into a transmission tree that can be plotted with `ggtree` (2026-12-20, Sun)
 + `migration_summary()` summarises directed state transitions and `geom_migration_matrix()` draws a transition matrix as a tile layer (2026-12-20, Sun)
 + `geom_migration()` supports circular, fan and inward circular layouts and can filter transitions by a support probability column (`prob`, `min_prob`) (2026-12-20, Sun)
 + `geom_mutation()` supports circular, fan and inward circular layouts (2026-12-20, Sun)

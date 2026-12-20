@@ -71,6 +71,9 @@ mug <- read.treetime.mugration(dir)
 - `migration_summary()` counts directed transitions between states and
   `geom_migration_matrix()` plots the result as a tile layer; `geom_migration()`
   and `geom_mutation()` also support circular, fan and inward circular layouts.
+- `geom_hpd()` adds `sf` HPD polygons from continuous phylogeography to a map,
+  and `transmission_tree()` turns case/infector/time data into a transmission
+  tree that can be plotted with `ggtree`.
 - `inset_map()` places a geographic map (`sf`, a coordinate data frame or a
   ggplot) at a tree node, at a panel position, or beside the tree using
   `reserve = "left"/"right"`. It records the inset geometry on the plot, so
