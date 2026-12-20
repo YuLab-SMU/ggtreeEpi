@@ -5,7 +5,8 @@
 #' where they occur. Labels are placed at the midpoint of each branch and
 #' multiple mutations on the same branch are combined with `sep`.
 #'
-#' This layer currently supports the rectangular tree layout only.
+#' The layer supports the rectangular, circular, fan and inward circular
+#' layouts.
 #'
 #' @param gene optional gene name(s) to show. By default mutations from all
 #'   genes are shown and prefixed by the gene name.
@@ -29,8 +30,9 @@ geom_mutation <- function(gene = NULL, sep = ", ", ...) {
 #' @importFrom ggplot2 ggplot_add
 ggplot_add.mutation_layer <- function(object, plot, object_name, ...) {
     layout <- .tree_layout(plot)
-    if (!is.null(layout) && layout != "rectangular") {
-        stop("geom_mutation() currently supports the rectangular layout only",
+    layouts <- c("rectangular", "circular", "fan", "inward_circular")
+    if (!is.null(layout) && !layout %in% layouts) {
+        stop("geom_mutation() supports rectangular, circular, fan and inward_circular layouts",
              call. = FALSE)
     }
     d <- plot$data

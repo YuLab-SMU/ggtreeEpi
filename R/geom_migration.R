@@ -5,7 +5,8 @@
 #' tips, for example from ancestral state reconstruction or from the node
 #' attributes of a Nextstrain JSON tree.
 #'
-#' This layer currently supports the rectangular tree layout only.
+#' The layer supports the rectangular, circular, fan and inward circular
+#' layouts.
 #'
 #' @param trait name of the column in the tree data with the discrete state.
 #' @param mapping optional ggplot2 aesthetic mapping. The data has columns
@@ -17,6 +18,10 @@
 #' @param curvature curvature of the curve when `geom = "curve"`.
 #' @param arrow arrow specification, see [grid::arrow()]. Use `NULL` for no
 #'   arrow head.
+#' @param prob optional name of a column in the tree data with the support or
+#'   probability of the state at each node. Only transitions with
+#'   `prob >= min_prob` are drawn.
+#' @param min_prob minimum support when `prob` is supplied.
 #' @param label logical; annotate the new state at the end of each transition.
 #' @param label_args optional list of additional arguments passed to
 #'   [ggplot2::geom_text()].
@@ -32,11 +37,13 @@ geom_migration <- function(trait, mapping = NULL, ...,
                            geom = c("segment", "curve"), curvature = 0.2,
                            arrow = grid::arrow(length = grid::unit(0.15, "cm"),
                                                type = "closed"),
+                           prob = NULL, min_prob = 0,
                            label = FALSE, label_args = list()) {
     geom <- match.arg(geom)
     structure(list(trait = trait, mapping = mapping,
                    params = list(...), geom = geom, curvature = curvature,
-                   arrow = arrow, label = label, label_args = label_args),
+                   arrow = arrow, prob = prob, min_prob = min_prob,
+                   label = label, label_args = label_args),
               class = "migration_layer")
 }
 
@@ -45,8 +52,9 @@ geom_migration <- function(trait, mapping = NULL, ...,
 #' @importFrom ggplot2 ggplot_add
 ggplot_add.migration_layer <- function(object, plot, object_name, ...) {
     layout <- .tree_layout(plot)
-    if (!is.null(layout) && layout != "rectangular") {
-        stop("geom_migration() currently supports the rectangular layout only",
+    layouts <- c("rectangular", "circular", "fan", "inward_circular")
+    if (!is.null(layout) && !layout %in% layouts) {
+        stop("geom_migration() supports rectangular, circular, fan and inward_circular layouts",
              call. = FALSE)
     }
     d <- plot$data
@@ -64,18 +72,33 @@ ggplot_add.migration_layer <- function(object, plot, object_name, ...) {
     changed <- !root &
                !is.na(state) & !is.na(parent_state) &
                as.character(state) != as.character(parent_state)
-    if (!any(changed)) {
+    changed_idx <- which(changed)
+    support <- NULL
+    if (!is.null(object$prob)) {
+        if (!object$prob %in% names(d)) {
+            stop("column `", object$prob, "` was not found in the tree data",
+                 call. = FALSE)
+        }
+        support_all <- d[[object$prob]][changed_idx]
+        keep <- !is.na(support_all) & support_all >= object$min_prob
+        changed_idx <- changed_idx[keep]
+        support <- support_all[keep]
+    }
+    if (!length(changed_idx)) {
         return(plot)
     }
     seg <- data.frame(
-        x = d$x[parent_index[changed]],
-        xend = d$x[changed],
-        y = d$y[changed],
-        yend = d$y[changed],
-        .from = parent_state[changed],
-        .to = state[changed],
+        x = d$x[parent_index[changed_idx]],
+        xend = d$x[changed_idx],
+        y = d$y[changed_idx],
+        yend = d$y[changed_idx],
+        .from = parent_state[changed_idx],
+        .to = state[changed_idx],
         stringsAsFactors = FALSE
     )
+    if (!is.null(support)) {
+        seg$.support <- support
+    }
     if (".panel" %in% names(d)) {
         seg$.panel <- factor("Tree", levels = levels(d$.panel))
     }

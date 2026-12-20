@@ -68,6 +68,9 @@ mug <- read.treetime.mugration(dir)
 - `facet_coverage()` plots the proportion of sampled tips relative to external
   case counts over time; `facet_timeseries()` accepts case counts, Rt, growth
   rate and skyline/effective population size data provided as data frames.
+- `migration_summary()` counts directed transitions between states and
+  `geom_migration_matrix()` plots the result as a tile layer; `geom_migration()`
+  and `geom_mutation()` also support circular, fan and inward circular layouts.
 - `inset_map()` places a geographic map (`sf`, a coordinate data frame or a
   ggplot) at a tree node, at a panel position, or beside the tree using
   `reserve = "left"/"right"`. It records the inset geometry on the plot, so

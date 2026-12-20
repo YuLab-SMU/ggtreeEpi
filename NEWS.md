@@ -1,5 +1,8 @@
-# ggtreeEpi 0.0.1.006
+# ggtreeEpi 0.0.1.007
 
++ `migration_summary()` summarises directed state transitions and `geom_migration_matrix()` draws a transition matrix as a tile layer (2026-12-20, Sun)
++ `geom_migration()` supports circular, fan and inward circular layouts and can filter transitions by a support probability column (`prob`, `min_prob`) (2026-12-20, Sun)
++ `geom_mutation()` supports circular, fan and inward circular layouts (2026-12-20, Sun)
 + `facet_coverage()` plots the number of sampled tips divided by external case counts over time in a panel sharing the tree x axis, with tip and case times binned using the same breaks (2026-12-20, Sun)
 + `facet_mutation_freq()` plots allele frequencies over time and `facet_entropy()` plots site entropy over time, both derived from the `branch_attrs` mutations of a Nextstrain JSON tree via `treeio::mutation_states()` (2026-12-20, Sun)
 + `facet_clade_freq(smooth = TRUE)` fits a binomial logistic regression (natural spline, controlled by `df`) for each clade and draws smoothed trajectories with an approximate confidence ribbon (`level`) (2026-12-20, Sun)

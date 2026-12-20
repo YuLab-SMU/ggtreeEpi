@@ -24,7 +24,8 @@ where they occur. Labels are placed at the midpoint of each branch and
 multiple mutations on the same branch are combined with \code{sep}.
 }
 \details{
-This layer currently supports the rectangular tree layout only.
+The layer supports the rectangular, circular, fan and inward circular
+layouts.
 }
 \examples{
 \dontrun{

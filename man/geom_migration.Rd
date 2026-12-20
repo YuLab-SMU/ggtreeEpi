@@ -11,6 +11,8 @@ geom_migration(
   geom = c("segment", "curve"),
   curvature = 0.2,
   arrow = grid::arrow(length = grid::unit(0.15, "cm"), type = "closed"),
+  prob = NULL,
+  min_prob = 0,
   label = FALSE,
   label_args = list()
 )
@@ -32,6 +34,12 @@ Coordinates \code{x}, \code{xend}, \code{y}, \code{yend} are always supplied.}
 \item{arrow}{arrow specification, see \code{\link[grid:arrow]{grid::arrow()}}. Use \code{NULL} for no
 arrow head.}
 
+\item{prob}{optional name of a column in the tree data with the support or
+probability of the state at each node. Only transitions with
+\code{prob >= min_prob} are drawn.}
+
+\item{min_prob}{minimum support when \code{prob} is supplied.}
+
 \item{label}{logical; annotate the new state at the end of each transition.}
 
 \item{label_args}{optional list of additional arguments passed to
@@ -47,7 +55,8 @@ tips, for example from ancestral state reconstruction or from the node
 attributes of a Nextstrain JSON tree.
 }
 \details{
-This layer currently supports the rectangular tree layout only.
+The layer supports the rectangular, circular, fan and inward circular
+layouts.
 }
 \examples{
 \dontrun{
